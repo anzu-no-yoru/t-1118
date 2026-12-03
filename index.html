@@ -8,7 +8,7 @@
 <!--
   ボイ！（仮）── 音だけで遊ぶブラインドサッカーの一人称 ── ステップ1（最小実装）
   方針の正本：Game/Soccer/方針.md（§9 ステップ1）
-  音は全部 Web Audio でその場で作る（音のファイルなし）。方向と距離は PannerNode（HRTF）。
+  音は Web Audio でその場で作る。蹴る・足音・息・歓声だけは本物の録音（voice/real.json・CC0・2026-12-03。?synth で前の音）。方向と距離は PannerNode（HRTF）。
   確かめ方：
     ?watch      上から見たピッチと音の波紋（見る人・撮影用）
     ?bot        自動で遊ぶ（?watch&bot で見る）。 ?fast=N で N 倍速
@@ -1132,7 +1132,7 @@ function audioInit() {
   co.type = 'sawtooth'; co.frequency.value = 110; cf.type = 'lowpass'; cf.frequency.value = 900; cf.Q.value = 4; cg.gain.value = 0;
   co.connect(cf); cf.connect(cg); cg.connect(AC.master); co.start();
   AC.chargeO = co; AC.chargeF = cf; AC.chargeG = cg;
-  voxLoad();
+  voxLoad(); realLoad();
 }
 function normalize(d, peak) { let m = 0; for (let i = 0; i < d.length; i++) m = Math.max(m, Math.abs(d[i])); if (m > 0) for (let i = 0; i < d.length; i++) d[i] *= peak / m; }
 function mkJingle(c) {   // 小さな金属片がぶつかる音：高い倍音ばらばら＋短いノイズ
@@ -1208,11 +1208,36 @@ function toneHit(dest, when, o) {
 const pick = a => a[(Math.random() * a.length) | 0];
 const now = () => AC.ctx.currentTime;
 
+/* ---- 本物の録音（蹴る・足音・息・歓声）。voice/real.json＝real_snd/make_real.py が作る。読めるまで・読めないときは、その場で作る音のまま ----
+   大きさ（RG）は、前の音と同じエネルギーになるよう real_snd/compare.js で測った数字。鈴は替えない（場所の手がかり） */
+const REAL = { pre: null, b: null, last: -1 }, RG = { kick: 1.99, chon: 1.02, step: 0.81, ostep: 0.74, breath: 1.08, cheer: 1.34 };
+REAL.pre = new URLSearchParams(location.search).has('synth') ? null : fetch('voice/real.json?v=1').then(r => r.json()).catch(() => null);
+async function realLoad() {
+  if (!REAL.pre || REAL.b || REAL.busy) return;
+  REAL.busy = true;
+  try {
+    const j = await REAL.pre, o = {}; if (!j) throw 0;
+    await Promise.all(Object.keys(j).map(async k => { o[k] = await new Promise((ok, ng) => { const q = AC.ctx.decodeAudioData(Uint8Array.from(atob(j[k]), c => c.charCodeAt(0)).buffer, ok, ng); if (q && q.catch) q.catch(ng); }); }));
+    REAL.b = o; console.log('sound: real recordings', Object.keys(o).length);
+  } catch (e) { console.log('sound: synth (no voice/real.json)'); }
+  REAL.busy = false;
+}
+const realOne = (n, k) => { let i; do i = 1 + (Math.random() * k | 0); while (i === REAL.last); REAL.last = i; return REAL.b[n + i]; };   // 同じ録音を続けて鳴らさない
+const realRate = a => a * (0.94 + Math.random() * 0.12);   // 高さ ±6%
+function realBreath(e, t, per) {   // 息 1 回（吸って吐く）を 3 つの中から。早回しは ±10% まで（上げすぎると声の高さまで変わる）
+  const c = AC.ctx, s = c.createBufferSource(), g = c.createGain(), k = [[0.02, 1.48], [1.5, 1.48], [3.02, 1.56]][(Math.random() * 3) | 0];
+  const r = clamp(k[1] / per, 0.92, 1.1), len = Math.min(per, k[1] / r), a = (0.05 + 0.22 * e) * RG.breath;
+  s.buffer = REAL.b.pant1; s.playbackRate.value = r;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + 0.05); g.gain.setValueAtTime(a, t + len - 0.1); g.gain.linearRampToValueAtTime(0, t + len);
+  s.connect(g); g.connect(AC.master); s.start(t, k[0], k[1]); s.onended = () => { s.disconnect(); g.disconnect(); };
+}
+
 const SND = {
   jingle(v, dest) { playBuf(pick(AC.jing), dest || SRC.ball.in, now() + Math.random() * 0.012, 0.55 * (0.25 + 0.75 * Math.min(1, v / 6)), 0.9 + Math.random() * 0.25); },
   burst(n, g, spread, dest) { const t = now(); for (let i = 0; i < n; i++) playBuf(pick(AC.jing), dest || SRC.ball.in, t + Math.random() * spread, g * (0.6 + 0.4 * Math.random()), 0.9 + Math.random() * 0.25); },
   kick(p, chon) {
     const t = now(), d = SRC.ball.in;
+    if (REAL.b) { playBuf(realOne('kick', 4), d, t, chon ? 0.4 * RG.chon : (0.6 + 0.4 * p) * RG.kick, realRate(chon ? 1.25 : 1)); this.burst(chon ? 3 : 8, 0.6, chon ? 0.04 : 0.08); return; }
     toneHit(d, t, { f: chon ? 170 : 140, f2: 45, gain: chon ? 0.35 : 0.55 + 0.45 * p, dec: chon ? 0.09 : 0.17 });
     noiseHit(d, t, { type: 'lowpass', f: chon ? 900 : 1700, gain: chon ? 0.22 : 0.5, dec: 0.045 });
     this.burst(chon ? 3 : 8, 0.6, chon ? 0.04 : 0.08);
@@ -1241,6 +1266,7 @@ const SND = {
   step(v, side, ex, lat) {  // 人工芝の足音。横歩きのときは 動いている方から聞こえる
     const t = now(), d = AC.stepPan[side], g = 0.05 + 0.03 * v + 0.04 * ex;
     d.pan.value = clamp((side ? 0.12 : -0.12) + 0.6 * (lat || 0) * (FLIP ? -1 : 1), -1, 1);
+    if (REAL.b) return playBuf(realOne('lawn', 6), d, t, g * RG.step, realRate(0.95 + 0.02 * v));
     noiseHit(d, t, { type: 'bandpass', f: 1400 + 180 * v, Q: 0.9, gain: g, dec: 0.035 });
     toneHit(d, t, { f: 75, f2: 50, gain: g * 0.8, dec: 0.05 });
   },
@@ -1264,6 +1290,7 @@ const SND = {
   },
   ostep(dest, v) {       // 相手の足音（方向と距離つき）
     const t = now(), g = 0.08 + 0.04 * v;
+    if (REAL.b) return playBuf(realOne('lawn', 6), dest, t, g * RG.ostep, realRate(0.88 + 0.02 * v));
     noiseHit(dest, t, { type: 'bandpass', f: 1300 + 150 * v, Q: 0.9, gain: g, dec: 0.035 });
     toneHit(dest, t, { f: 70, f2: 48, gain: g * 0.9, dec: 0.05 });
   },
@@ -1349,6 +1376,7 @@ const SND = {
     noiseHit(d, t + 0.02, { type: 'bandpass', f: 700, Q: 0.7, gain: 0.5, att: 0.01, dec: 0.3 });
   },
   cheer() {             // 歓声：まわり全部から
+    if (REAL.b) return playBuf(REAL.b.cheer1, AC.master, now() + 0.15, 0.32 * RG.cheer, 1);
     const c = AC.ctx, t = now() + 0.15, out = c.createGain(), m = c.createChannelMerger(2);
     out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.32, t + 0.4); out.gain.setValueAtTime(0.32, t + 1.8); out.gain.exponentialRampToValueAtTime(0.0001, t + 4);
     m.connect(out); out.connect(AC.master);
@@ -2355,10 +2383,11 @@ function updateAudio() {
   const e = W.P.exert, c = AC.ctx, t = c.currentTime;
   if (e > 0.05 && t >= AC.bNext) {
     const per = 2.6 - 1.5 * e, a = 0.05 + 0.22 * e, gg = AC.breathG.gain, f = AC.breathF.frequency;
+    if (REAL.b) realBreath(e, t, per); else {
     gg.cancelScheduledValues(t); gg.setValueAtTime(0.0001, t);
     gg.linearRampToValueAtTime(a * 0.7, t + per * 0.3); gg.linearRampToValueAtTime(0.0001, t + per * 0.42);
     gg.linearRampToValueAtTime(a, t + per * 0.55); gg.linearRampToValueAtTime(0.0001, t + per * 0.92);
-    f.setValueAtTime(1500, t); f.setValueAtTime(800, t + per * 0.45);
+    f.setValueAtTime(1500, t); f.setValueAtTime(800, t + per * 0.45); }
     AC.bNext = t + per;
   }
 }
