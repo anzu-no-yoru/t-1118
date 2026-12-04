@@ -186,7 +186,7 @@ const T = {
       fmt: (z, l, hg, dg, hb, db) => `${z}、${l}。ゴールは${hg}時、${dg}メートル。板は${hb}時、${db}メートル。` },
     earTop: 'イヤホンを つけて、目を とじて',
     lvTitle: '見えかた', lvShort: ['', 'はっきり', '半透明', 'りんかく', '波紋だけ', '真っ暗'],
-    lvDesc: ['', 'ピッチが ちゃんと見えて、コーチの声も教えてくれます。', '少しうすく見えます。コーチの声つき。', '線だけ見えます。コーチの声は ときどき。', '音の波紋だけ見えます。監督が場所を言います。', '何も見えません。耳だけで遊びます。'],
+    lvDesc: ['', 'ピッチが ちゃんと見えて、コーチの声も教えてくれます。', '少しうすく見えます。コーチの声つき。', '線だけ見えます。コーチの声は ときどき。', '音の波紋だけ見えます。監督が場所を言います。', '何も見えません。鈴は、前だと高く、うしろだと低く聞こえます。'],
     coach: { R: '右', L: '左', there: 'そこ！', twelve: m => `12時、まっすぐ、${m}メートル`, ball: (h, m) => `ボール、${h}時、${m}メートル`,
       opp: (h, m) => `相手のボール、${h}時、${m}メートル`, callVoy: 'ボイ！と叫んで',
       haveGoal: h => `持ってる。ゴール、${h}時`, haveStraight: 'ゴール、12時、まっすぐ', shootNow: 'まっすぐ、蹴れ！',
@@ -224,7 +224,7 @@ const T = {
     lrIntro: '左右のテストです。鈴が鳴ったほうの、画面の半分を押してください。左なら左、右なら右。',
     lrMsg: '左右テスト\n鈴が鳴ったほうを押す',
     lrOK: '左右よし。', lrFlip: '左右が逆のようです。こちらで入れかえました。', lrRetry: 'もう一度やります。',
-    go: '目を閉じてください。ボールを探して、ゴールへ。', next: '次の1本。',
+    go: '目を閉じてください。ボールを探して、ゴールへ。うしろの鈴は、低く、こもって聞こえます。', next: '次の1本。',
     goal: (s, n, k, m) => `ゴール！ ${s}秒、タッチ${n}回。60秒以内は ${m}本中 ${k}本。`,
     timeup: (k, m) => `タイムアップ。60秒以内は ${m}本中 ${k}本。`, out: 'アウト。',
     straight: 'まっすぐ', slR: '少し右', slL: '少し左', right: '右', left: '左', backR: 'うしろ。右から回って', backL: 'うしろ。左から回って',
@@ -233,7 +233,7 @@ const T = {
     calMsg: (i, n) => `向きのテスト ${i}/${n}\n鈴のほうを向いて トン`,
     calDone: (a, k, n) => `終わり。ズレは平均 ${a}度。15度以内は ${n}回中 ${k}回。`,
     lrDone: (k, n) => `左右テスト、${n}回中 ${k}回正解。`,
-    earBtn: '👂 耳のけいこ', earTitle: '耳のけいこ', earIntro: '耳のけいこです。3つの練習をします。',
+    earBtn: '👂 耳のけいこ', earTitle: '耳のけいこ', earIntro: '耳のけいこです。3つの練習をします。うしろの鈴は、低く、こもって聞こえます。',
     ear: ['1つめ。左下と右下のボタンで、向きを変える。鈴の鳴るほうを向いて、まんなか下の ここを押す。', '2つめ。カン、カンと鳴る、ゴールのほうを向いて、ここを押す。',
       '3つめ。まっすぐ前に、板があります。親指を上へずらして、少しずつ進む。風の音がしたら、板はすぐそこ。ぶつかる前に離して、下の ここを押す。'],
     earDeg: n => `${n}度。`, earCm: n => `板まで、${n}センチ。`, earHit: 'ぶつかった。',
@@ -297,7 +297,7 @@ const T = {
       fmt: (z, l, hg, dg, hb, db) => `${z}, ${l}. Goal at ${hg} o\u2019clock, ${dg} metres. Board at ${hb} o\u2019clock, ${db} metres.` },
     earTop: 'Put on earphones. Close your eyes.',
     lvTitle: 'What you see', lvShort: ['', 'Clear', 'Faint', 'Outlines', 'Ripples', 'Dark'],
-    lvDesc: ['', 'You see the whole pitch, and a coach talks you through it.', 'The pitch is faint. The coach still talks.', 'Only lines. The coach speaks now and then.', 'Only ripples of sound. The coach tells you where you are.', 'Nothing at all. You play by ear.'],
+    lvDesc: ['', 'You see the whole pitch, and a coach talks you through it.', 'The pitch is faint. The coach still talks.', 'Only lines. The coach speaks now and then.', 'Only ripples of sound. The coach tells you where you are.', 'Nothing at all. Bells sound high in front, low behind you.'],
     coach: { R: 'right', L: 'left', there: 'There!', twelve: m => `12 o'clock, straight, ${m} metres`, ball: (h, m) => `Ball, ${h} o'clock, ${m} metres`,
       opp: (h, m) => `Their ball, ${h} o'clock, ${m} metres`, callVoy: 'Shout Voy!',
       haveGoal: h => `Got it. Goal, ${h} o'clock`, haveStraight: `Goal, 12 o'clock, straight`, shootNow: 'Straight, shoot!',
@@ -335,7 +335,7 @@ const T = {
     lrIntro: 'Left right test. Touch the half of the screen where the bells ring.',
     lrMsg: 'Left / right test\nTouch the side where the bells ring',
     lrOK: 'Left and right are fine.', lrFlip: 'Your left and right seem swapped. I swapped them for you.', lrRetry: 'Once more.',
-    go: 'Close your eyes. Find the ball, and go for goal.', next: 'Next one.',
+    go: 'Close your eyes. Find the ball, and go for goal. Bells behind you sound lower and muffled.', next: 'Next one.',
     goal: (s, n, k, m) => `Goal! ${s} seconds, ${n} touches. Under 60 seconds: ${k} of ${m}.`,
     timeup: (k, m) => `Time up. Under 60 seconds: ${k} of ${m}.`, out: 'Out.',
     straight: 'straight', slR: 'a little right', slL: 'a little left', right: 'right', left: 'left', backR: 'behind you, turn right', backL: 'behind you, turn left',
@@ -344,7 +344,7 @@ const T = {
     calMsg: (i, n) => `Direction test ${i}/${n}\nturn to the bells, tap`,
     calDone: (a, k, n) => `Done. Average error ${a} degrees. Within 15 degrees: ${k} of ${n}.`,
     lrDone: (k, n) => `Left right test: ${k} of ${n} correct.`,
-    earBtn: '👂 Ear training', earTitle: 'Ear training', earIntro: 'Ear training. Three drills.',
+    earBtn: '👂 Ear training', earTitle: 'Ear training', earIntro: 'Ear training. Three drills. Bells behind you sound lower and muffled.',
     ear: ['One. Turn with the bottom left and bottom right buttons. Face the bells, then touch Here, bottom middle.', 'Two. Face the goal, where you hear clang, clang, and touch Here.',
       'Three. A board is straight ahead. Slide your thumb up to move a little at a time. When you hear the wind, the board is right there. Lift your thumb before you hit it and touch Here.'],
     earDeg: n => `${n} degrees.`, earCm: n => `${n} centimetres to the board.`, earHit: 'You hit it.',
@@ -1238,16 +1238,22 @@ function mkSrc(h, ref) {
   g.connect(lp); lp.connect(p); p.connect(AC.master);
   return { in: g, lp, p, h };
 }
-// f＝前へ何 m、r＝右へ何 m（頭から見て）。うしろの音は少しこもらせて前後を分けやすくする
+// f＝前へ何 m、r＝右へ何 m（頭から見て）。
+// うしろの音（真横の 80° から 125° にかけて変わる）は こもらせ、鈴は音の高さも下げる＝前は高く はっきり・うしろは低く こもる。
+// 前は「立ち止まって聞く」と後ろまで明るくなり、前と後ろの音色が同じになっていた（4033Hz と 4010Hz）。明るくするのは前だけ
+const BACK_CUT = 1700, BACK_CUT2 = 2400, BACK_PITCH = 0.58, BACK_GAIN = 1.1;   // うしろ：高い音をけずる所（ボール・ほか）・鈴の速さ（約 9 半音 低い）・小さくなりすぎる分の足し
+const backOf = deg => { const k = clamp((deg - 80) / 45, 0, 1); return k * k * (3 - 2 * k); };
+const bellRate = d => (0.9 + Math.random() * 0.25) * (1 - (1 - BACK_PITCH) * ((d && d._back) || 0));
 function setSrc(S, f, r, smooth, boost) {
   const c = AC.ctx, t = c.currentTime, x = FLIP ? -r : r, y = S.h, z = -f;
   if (S.p.positionX) {
     if (smooth) { S.p.positionX.setTargetAtTime(x, t, 0.012); S.p.positionY.setTargetAtTime(y, t, 0.012); S.p.positionZ.setTargetAtTime(z, t, 0.012); }
     else { S.p.positionX.setValueAtTime(x, t); S.p.positionY.setValueAtTime(y, t); S.p.positionZ.setValueAtTime(z, t); }
   } else S.p.setPosition(x, y, z);
-  const deg = Math.abs(Math.atan2(r, f)) * 180 / Math.PI, k = clamp((180 - deg) / 90, 0, 1), dist = Math.hypot(f, r);
-  let cut = 3200 + 16800 * k * k; if (dist > 15) cut *= Math.max(0.45, 1 - (dist - 15) / 40);
-  if (boost) cut = clamp(cut * (boost === true ? 1.7 : boost), 300, 20000);
+  const deg = Math.abs(Math.atan2(r, f)) * 180 / Math.PI, bk = backOf(deg), dist = Math.hypot(f, r);
+  let front = 20000; if (dist > 15) front *= Math.max(0.45, 1 - (dist - 15) / 40);
+  if (boost) front = clamp(front * (boost === true ? 1.7 : boost), 3500, 20000);
+  const cut = front * Math.pow((S === SRC.ball || S === SRC.cal ? BACK_CUT : BACK_CUT2) / front, bk); S.in._back = bk;
   if (smooth) S.lp.frequency.setTargetAtTime(cut, t, 0.02); else S.lp.frequency.setValueAtTime(cut, t);
 }
 function rel(wx, wy) { const P = W.P, dx = wx - P.x, dy = wy - P.y, c = Math.cos(P.a), s = Math.sin(P.a); return { f: dx * c + dy * s, r: -dx * s + dy * c }; }
@@ -1307,8 +1313,8 @@ function realBreath(e, t, per) {   // 息 1 回（吸って吐く）を 3 つの
 }
 
 const SND = {
-  jingle(v, dest) { playBuf(pick(AC.jing), dest || SRC.ball.in, now() + Math.random() * 0.012, 0.55 * (0.25 + 0.75 * Math.min(1, v / 6)), 0.9 + Math.random() * 0.25); },
-  burst(n, g, spread, dest) { const t = now(); for (let i = 0; i < n; i++) playBuf(pick(AC.jing), dest || SRC.ball.in, t + Math.random() * spread, g * (0.6 + 0.4 * Math.random()), 0.9 + Math.random() * 0.25); },
+  jingle(v, dest) { playBuf(pick(AC.jing), dest || SRC.ball.in, now() + Math.random() * 0.012, 0.55 * (0.25 + 0.75 * Math.min(1, v / 6)), bellRate(dest || SRC.ball.in)); },
+  burst(n, g, spread, dest) { const t = now(); for (let i = 0; i < n; i++) playBuf(pick(AC.jing), dest || SRC.ball.in, t + Math.random() * spread, g * (0.6 + 0.4 * Math.random()), bellRate(dest || SRC.ball.in)); },
   kick(p, chon) {
     const t = now(), d = SRC.ball.in;
     if (REAL.b) { playBuf(realOne('kick', 4), d, t, chon ? 0.4 * RG.chon : (0.6 + 0.4 * p) * RG.kick, realRate(chon ? 1.25 : 1)); this.burst(chon ? 3 : 8, 0.6, chon ? 0.04 : 0.08); return; }
@@ -1481,7 +1487,7 @@ function pickVoice() {
 }
 /* ---- 声：VOICEVOX:冥鳴ひまり の録音を「部品」で並べて話す（voice/himari.json）。無いとき・英語・部品が足りない言葉は、ブラウザの読み上げの声 ----
    部品の作り方：コンソールで voxWanted() → voice/keys.json → py -B voice/make_voice.py（VOICEVOX のエンジンを起動しておく） */
-const VOX_VER = '202612042351-1252';   // 声のファイルの版（make_voice.py が録るたびに書きかえる＝ブラウザが古い声を覚えていても読み直す）
+const VOX_VER = '202612050224-1253';   // 声のファイルの版（make_voice.py が録るたびに書きかえる＝ブラウザが古い声を覚えていても読み直す）
 const VOX = { on: false, clips: null, max: 1, bins: null, bufs: [], dec: [], use: [], srcs: [], until: 0, g: null, miss: {}, off: null, state: 'off', pend: [], waitT: null, gen: 0, pendN: 0, q: Promise.resolve() };
 const voxNorm = s => s.replace(/<[^>]+>/g, '').replace(/[\s「」]/g, '');
 const VOX_PAUSE = { '、': 0.16, '。': 0.12, '！': 0.14, '？': 0.14, '…': 0.2, '：': 0.1, '・': 0.08, '（': 0, '）': 0.08 };
@@ -2581,7 +2587,7 @@ function ballClarity() {
 function updateAudio() {
   const still = W.P.stillT > 1, cl = ballClarity();     // 止まって聞く・向きが合っている＝鈴がはっきり
   placeWorld(SRC.ball, W.B.x, W.B.y, true, still ? Math.max(cl.cut, 1.7) : cl.cut);
-  SRC.ball.in.gain.setTargetAtTime(cl.gain * (still ? 1.2 : 1), AC.ctx.currentTime, 0.08);
+  SRC.ball.in.gain.setTargetAtTime(cl.gain * (still ? 1.2 : 1) * (1 + (BACK_GAIN - 1) * (SRC.ball.in._back || 0)), AC.ctx.currentTime, 0.08);
   // 蹴る強さの音
   const held = kickDown != null && W.state === 'play' && !(W.type === 'pk' && W.pk.kicker !== PKME) ? (performance.now() - kickDown) / 1000 : -1, ct = AC.ctx.currentTime;
   if (held > 0.1) {
