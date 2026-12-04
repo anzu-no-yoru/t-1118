@@ -8,12 +8,13 @@
 <!--
   ボイ！（仮）── 音だけで遊ぶブラインドサッカーの一人称 ── ステップ1（最小実装）
   方針の正本：Game/Soccer/方針.md（§9 ステップ1）
+  スマホ専用（2026-12-04）：言葉・画面・声はスマホの操作だけ。キーボードは点検のために中に残してある（タッチもキーに直して流す）。
   音は Web Audio でその場で作る。蹴る・足音・息・歓声だけは本物の録音（voice/real.json・CC0・2026-12-03。?synth で前の音）。方向と距離は PannerNode（HRTF）。
   確かめ方：
     ?watch      上から見たピッチと音の波紋（見る人・撮影用）
     ?bot        自動で遊ぶ（?watch&bot で見る）。 ?fast=N で N 倍速
     ?seed=N     置き場所を固定
-    ?lv=1..5    暗さ（1＝波紋あり、5＝真っ暗）。L キーで 1⇔5
+    ?lv=1..5    暗さ（1＝波紋あり、5＝真っ暗）。画面の「見えかた」と同じ（voy_lv に覚える）
     ?lang=en    言葉を英語に
     ?type=attack1|attack2|defend  場面を固定（ステップ2：相手1人・相手2人・守り）。 ?opp=0 で相手なし
     ?tut        はじめてのお手本をもう一度（ふつうは1回だけ・localStorage voy_tut）
@@ -23,40 +24,97 @@
     simRounds(20,seed)  自動で20本（音なし・すぐ終わる）→ 到達とゴールの数
 -->
 <style>
-:root{--bg:#000;--fg:#e9e9e9;--mbg:#0f141b;--mfg:#e6e9ee;--acc:#e8c45a;--dim:#8b939e}
-html,body{margin:0;height:100%;position:fixed;inset:0;overscroll-behavior:none;background:var(--bg);color:var(--fg);font-family:system-ui,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;overflow:hidden}
-canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none}
-#menu{position:fixed;inset:0;display:flex;background:var(--mbg);color:var(--mfg);overflow:auto;padding:16px;box-sizing:border-box}
-#menu .card{max-width:660px;line-height:1.75;margin:auto}   /* margin:auto＝はみ出しても上が切れない中央寄せ */
-#menu h1{font-size:64px;margin:0 0 4px;letter-spacing:.04em}
-#menu .sub{color:var(--acc);font-size:18px;margin:0 0 10px}
-#menu .ear{font-size:30px;font-weight:700;margin:0 0 12px;line-height:1.35}
-#menu .see{font-size:14px;color:var(--dim);margin:0 0 14px}
-#menu .modes{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 8px}
-#menu .modes button{flex:1 1 220px;font-size:20px;padding:16px 18px}
-#menu #btnBlind{background:#2a3442;color:#e6e9ee}
-#menu #btnPK{background:#1f4d33;color:#e6f2ea}
-#menu #btnEar{background:#2a3442;color:#e6e9ee}
-#menu #btnDaily{background:#4a3a78;color:#f0ecff}
-#menu #btnM3{background:#7a3030;color:#ffecec}
-#card{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(6,8,12,.95);padding:14px;box-sizing:border-box;z-index:5}
-#card img{max-width:92vw;max-height:64vh;border-radius:14px}
-#card .cb{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-#card button{font:inherit;font-size:18px;padding:12px 20px;border-radius:12px;border:0;background:var(--acc);color:#1a1405;font-weight:700;cursor:pointer}
-#card button.sub{background:#2a3442;color:#e6e9ee}
-#card p{margin:0;color:var(--dim);font-size:13px}
-#menu .net{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 2px}
-#menu .net button{font-size:15px;padding:9px 14px;background:#2a3442;color:#e6e9ee}
-#menu .net input{font:inherit;font-size:18px;width:7.5em;padding:8px 10px;border-radius:10px;border:1px solid #48525f;background:#0b0f14;color:#e6e9ee;letter-spacing:.2em}
-#menu p{margin:0 0 12px}
-#menu table{border-collapse:collapse;margin:8px 0 18px;font-size:15px}
-#menu td{padding:3px 14px 3px 0;vertical-align:top}
-#menu td:first-child{color:var(--acc);white-space:nowrap;font-weight:600}
-#menu button{font:inherit;font-size:20px;padding:12px 26px;border-radius:12px;border:0;background:var(--acc);color:#1a1405;font-weight:700;cursor:pointer}
-#menu a{color:var(--dim)}
-#menu .small{font-size:13px;color:var(--dim);margin-top:16px}
-#msg{position:fixed;left:16px;right:16px;top:34%;text-align:center;color:#8d949d;font-size:22px;line-height:1.6;pointer-events:none;white-space:pre-line}
-#hud{position:fixed;left:12px;bottom:10px;color:#3a4048;font-size:13px;pointer-events:none;white-space:pre}
+:root{--bg:#000;--fg:#eef3ea;--night:#0b1b1a;--turf:#15302b;--turf2:#1e423b;--chalk:#eef3ea;--soft:#a9bdb3;--bell:#f2c14e;--ink:#1b1503;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+html,body{margin:0;height:100%;position:fixed;inset:0;overscroll-behavior:none;background:var(--bg);color:var(--fg);font-family:system-ui,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none;outline:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* 最初の画面・止めた画面 */
+#menu{position:fixed;inset:0;display:flex;background:var(--night);color:var(--chalk);overflow:auto;padding:calc(16px + var(--st)) calc(18px + var(--sr)) calc(24px + var(--sb)) calc(18px + var(--sl));box-sizing:border-box;z-index:3}
+#menu .card{width:100%;max-width:440px;line-height:1.6;margin:0 auto;font-size:16px}
+#menu p{margin:0}
+#menu .hero{position:relative;padding:6px 0 14px}
+#menu .hero svg{position:absolute;right:-18px;top:-62px;width:230px;height:230px;pointer-events:none}
+#menu .hero .r{fill:none;stroke:var(--chalk);stroke-width:1.5}
+#menu h1{position:relative;font-size:62px;line-height:1.05;margin:0 0 6px;letter-spacing:.02em;font-weight:800}
+#menu .sub{position:relative;font-size:16px;font-weight:600}
+#menu .ear{position:relative;font-size:15px;color:var(--bell);font-weight:600}
+#menu .pc{background:var(--turf);border-radius:10px;padding:10px 14px;margin:0 0 14px}
+#menu h2{font-size:15px;margin:0 0 8px;color:var(--soft);font-weight:600}
+#menu .lv{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#menu .lv button{border:0;border-radius:10px;background:var(--turf);padding:7px 0 6px;min-height:56px;font-size:12px;line-height:1.25;color:var(--soft);white-space:nowrap}
+#menu .lv b{display:block;font-size:20px;color:var(--chalk)}
+#menu .lv [aria-pressed=true]{background:var(--chalk);color:#24443c}
+#menu .lv [aria-pressed=true] b{color:#0b1b1a}
+#menu .lvd{font-size:14px;color:var(--soft);margin:8px 0 12px;min-height:22px}
+#menu .go{display:block;width:100%;min-height:66px;border:0;border-radius:16px;background:var(--bell);color:var(--ink);font-size:21px;font-weight:800;margin:0 0 20px}
+#menu .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px}
+#menu .modes button{border:0;border-radius:12px;background:var(--turf2);min-height:66px;padding:8px 10px;font-size:16px;font-weight:700;line-height:1.35;text-align:left}
+#menu .modes small{display:block;font-size:12.5px;font-weight:500;color:#bfd0c7}
+#menu details{border-top:1px solid #2a4c44}
+#menu details:last-of-type{border-bottom:1px solid #2a4c44}
+#menu summary{list-style:none;min-height:54px;display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:600;cursor:pointer}
+#menu summary::-webkit-details-marker{display:none}
+#menu summary::after{content:"";width:9px;height:9px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 8px 4px}
+#menu details[open] summary::after{transform:rotate(225deg);margin-bottom:-4px}
+#menu .in{padding:2px 0 18px;font-size:15px}
+#menu .in p{margin:0 0 12px}
+#menu .how{display:grid;grid-template-columns:52px 1fr;gap:10px 12px;align-items:center;margin:0 0 14px}
+#menu .how svg{width:52px;height:52px;background:var(--turf);border-radius:12px}
+#menu .how b{display:block;font-size:16px;line-height:1.4}
+#menu .how span{color:#bfd0c7;font-size:14.5px;line-height:1.45;display:block}
+#menu .set{display:flex;width:100%;min-height:56px;align-items:center;justify-content:space-between;gap:12px;border:0;background:none;padding:4px 0;font-size:16px;text-align:left}
+#menu .set small{display:block;font-size:13px;color:var(--soft)}
+#menu .set i{font-style:normal;font-weight:700;flex:none;min-width:58px;text-align:center;padding:7px 0;border-radius:10px;background:var(--turf2)}
+#menu .set[aria-pressed=true] i{background:var(--chalk);color:#0b1b1a}
+#menu .b2{border:0;border-radius:12px;background:var(--turf2);min-height:54px;padding:8px 18px;font-size:16px;font-weight:700}
+#menu .w{width:100%;margin:0 0 10px}
+#menu .net{display:flex;gap:10px}
+#menu .net input{flex:1;min-width:0;font:inherit;font-size:20px;padding:8px 14px;border-radius:12px;border:2px solid #48695f;background:#07110f;color:var(--chalk);letter-spacing:.2em;-webkit-user-select:text;user-select:text}
+#menu .net input::placeholder{letter-spacing:0;font-size:16px;color:#8ea69b}
+#netMsg:not(:empty){margin-top:10px}
+#menu a{color:var(--chalk)}
+#menu .small{font-size:13px;color:var(--soft)}
+#menu .pauseT{font-size:26px;font-weight:800;margin:4px 0 14px;line-height:1.3}
+@media (min-aspect-ratio:1/1){#menu .card{max-width:640px}}
+@media (prefers-reduced-motion:no-preference){#menu .hero .r{animation:ring 3.6s ease-out infinite}#menu .hero .r:nth-child(2){animation-delay:.5s}#menu .hero .r:nth-child(3){animation-delay:1s}#menu .hero .r:nth-child(4){animation-delay:1.5s}}
+@keyframes ring{0%{opacity:.08}18%{opacity:.6}100%{opacity:.08}}
+/* 結果の画像 */
+#card{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#050e0d;padding:calc(14px + var(--st)) 18px calc(14px + var(--sb));box-sizing:border-box;z-index:5}
+#card img{max-width:100%;max-height:58vh;max-height:58dvh;border-radius:14px;-webkit-touch-callout:default;min-height:0}
+#card .cb{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:440px}
+#card button{font-size:17px;min-height:56px;border-radius:14px;border:0;background:var(--bell);color:var(--ink);font-weight:800}
+#card #cShare{grid-column:1/3}
+#card button.sub{background:var(--turf2);color:var(--chalk)}
+#card p{margin:0;color:var(--soft);font-size:13px}
+/* 遊んでいる間：上のはし＝聞く・止める、下のはし＝ボイ！・ける（角は見なくても指でさがせる） */
+#ui{position:fixed;inset:0;pointer-events:none;z-index:2}
+#ui button{pointer-events:auto;touch-action:none;border:1.5px solid rgba(238,243,234,.42);background:rgba(8,20,18,.6);color:var(--chalk);font-weight:700;border-radius:14px;padding:0;position:relative;overflow:hidden;line-height:1.25}
+#ui .t{position:absolute;top:calc(8px + var(--st));left:calc(8px + var(--sl));right:calc(8px + var(--sr));display:flex;gap:8px;justify-content:space-between}
+#ui .t button{flex:1 1 0;min-height:56px;font-size:16px}
+#ui .t .p{flex:0 0 64px;font-size:14px}
+#ui .t .only{margin-left:auto;flex:0 0 84px}
+#ui .b{position:absolute;bottom:calc(8px + var(--sb));left:calc(8px + var(--sl));right:calc(8px + var(--sr));display:flex;gap:8px}
+#ui .b button{flex:1 1 0;height:clamp(64px,13vh,108px);font-size:22px}
+#ui .b small{display:block;font-size:13px;font-weight:500;color:#d5e0d8}
+#ui .b .k{border-color:var(--bell);color:var(--bell)}
+#ui .b .k::before{content:"";position:absolute;inset:0;background:var(--bell);opacity:.45;transform:scaleX(var(--ch,0));transform-origin:0 0}
+#ui .b .k>*{position:relative}
+#ui .b .k.on{color:#fff}
+#ui .b .tall{height:34vh;font-size:24px}
+#ui .b .cue{animation:cue 1s ease-in-out infinite}
+@keyframes cue{50%{background:rgba(242,193,78,.5);color:#fff}}
+#ui .e{position:absolute;bottom:calc(14px + var(--sb));left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 32px));display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#ui .e button{min-height:58px;font-size:17px;border:0;background:#1e423b}
+#ui .e .go{grid-column:1/3;min-height:68px;font-size:21px;background:var(--bell);color:var(--ink)}
+#ui .e .wide{grid-column:1/3}
+#ui button:active,#ui button.on{filter:brightness(1.5)}
+#ui.dim button{opacity:.62}
+#msg{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 64px));box-sizing:border-box;top:calc(112px + var(--st));text-align:center;color:var(--chalk);font-size:18px;line-height:1.65;pointer-events:none;white-space:pre-line;word-break:auto-phrase;text-wrap:balance;z-index:1}
+#msg:not(:empty){background:rgba(8,20,18,.86);padding:12px 18px;border-radius:14px}
+#msg::first-line{font-size:23px;font-weight:700}
+#hud{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + var(--st));color:var(--chalk);font-size:15px;font-weight:600;pointer-events:none;white-space:pre;text-shadow:0 1px 3px #000,0 0 2px #000;z-index:1}
+@media (max-height:480px){#msg{top:calc(76px + var(--st));font-size:15px;line-height:1.45}#msg::first-line{font-size:18px}#ui .b button{height:64px}#ui .b .tall{height:34vh}#ui .e{width:min(640px,calc(100% - 32px));grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}#ui .e button,#ui .e .go,#ui .e .wide{grid-column:auto;min-height:56px;font-size:16px}#card{flex-direction:row}#card img{max-height:88vh;max-width:45%}#card .cb{width:45%}#card p{display:none}}
 #live{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 </style>
 </head>
@@ -64,6 +122,7 @@ canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh;height:100d
 <canvas id="cv" tabindex="0"></canvas>
 <div id="msg"></div>
 <div id="hud"></div>
+<div id="ui"></div>
 <div id="live" aria-live="assertive"></div>
 <div id="menu"><div class="card" id="menuCard"></div></div>
 <div id="card"><img id="cardImg" alt=""><div class="cb"><button id="cShare"></button><button id="cAgain" class="sub"></button><button id="cMenu" class="sub"></button></div><p id="cHint"></p></div>
@@ -78,6 +137,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a <= -Math.PI) a += 2 * Math.PI; return a; };
 const angDiff = (a, b) => wrap(a - b);
 let LV = clamp(Math.round(+Q.get('lv') || 1), 1, 5);
+if (!Q.has('lv') && !BOT && !WATCH) try { LV = clamp(Math.round(+localStorage.getItem('voy_lv') || 1), 1, 5); } catch (e) {}
 const SEED0 = Q.has('seed') ? ((+Q.get('seed')) >>> 0) : ((Date.now() % 1e9) >>> 0);
 let FLIP = false; try { FLIP = localStorage.getItem('voy_flip') === '1'; } catch (e) {}
 let VOICE = true; try { VOICE = localStorage.getItem('voy_voice') !== '0'; } catch (e) {}   // false＝声を出さず aria-live だけ（読み上げソフトを使う人）
@@ -88,220 +148,223 @@ const T = {
     lead: ['イヤホンをつけて、<b>目を閉じて</b>遊ぶサッカーです。',
       '鈴の入ったボールの音で場所を見つけ、足元で運んで、ゴールを決めます。',
       'ゴールの裏で、ガイドがポストを「カン、カン」と叩いています。ボールは止まると鳴りません。止まって2秒たつと、審判が軽く転がしてくれます。'],
-    keys: [['W ／ ↑', '進む（S ／ ↓ で下がる）'], ['A D ／ ← →', 'ちょん 1 回で 30°（時計の 1 時間）回る・長押しで回り続ける'], ['Z ／ C', '横歩き（正面を向いたまま 左 ／ 右へ）'], ['Shift', 'ダッシュ（息があらくなる）'],
-      ['Space', 'ちょん＝小さく蹴り出す、長押し＝強く蹴る'], ['E', 'ガイドに聞く（ゴールの向きと距離）'], ['Q', '今どこ？（監督が 自分の場所・ゴール・板 を言う）'],
-      ['何も押さない', '止まって聞く'], ['L', '暗さ 1→5（1＝見える練習・コーチの声／5＝真っ暗）'], ['R ／ Esc', 'やり直し ／ 止める'],
-      ['V', 'ボイ！（相手のボールを取りに行く前に叫ぶ）'], ['P', 'PK たいけつ（最初の画面）'], ['O ／ J', 'PK 友だちと：合言葉をつくる ／ 合言葉で入る'], ['T ／ M', 'きょうの1本（世界共通の場面）／ 3分マッチ（点の取り合い）。最初の画面'], ['K', '耳のけいこ（鈴・ゴール・板を耳だけで当てる。最初の画面）'], ['H', '遊び方を声で聞く'], ['N', '声 ⇔ 読み上げソフトだけ']],
-    start: 'Space で始める',
-    appLabel: 'ボイ！ 音だけで遊ぶブラインドサッカー。H で遊び方を声で聞く。1 か Space で見える練習、5 で目をとじて始める。はじめての人は見える練習から。',
-    help: '遊び方。はじめての人へ。まず 1 か Space で、見える練習から始めてください。レベル 1 は ちゃんと見えて、コーチの声も教えてくれます。慣れたら L で暗くしていきましょう。目をとじて遊ぶときは 5 です。イヤホンをつけて、目を閉じて遊ぶサッカーです。鈴の入ったボールの音で場所を見つけ、足元で運んで、ゴールを決めます。ゴールの裏で、ガイドがポストをカン、カンと叩いています。ボールは止まると鳴りません。止まって2秒たつと、審判が軽く転がします。キー。W か上の矢印で進む。S か下の矢印で下がる。A と D か、左右の矢印で向きを変える。1 回ちょんと押すと、ちょうど 30 度、時計の 1 時間ぶん回って、カチと鳴る。コーチは向きを時計で言う。2 時なら右へ 2 回、11 時なら左へ 1 回、6 時はうしろ。Shift でダッシュ。Space をちょんと押すと小さく蹴り出す。長く押すと強く蹴る。E でガイドに、ゴールの向きと距離を聞く。Q で監督に、今どこにいるかを聞く。真っ暗のときは、前のカン、カンと、うしろの自分のゴールの、GK の手拍子が目印。板に近づくと、その側から風のような音がする。V でボイと叫ぶ。相手のボールを取りに行く前に、必ず叫んでください。黙って当たるとファウルです。相手は、ボイと叫びながら寄ってきます。何も押さなければ、止まって聞ける。L で暗さを 1 から 5 へ。N で、声と読み上げソフトだけの切りかえ。最初の画面の K で、耳のけいこ。T で、きょうの1本。M で、3分マッチ。R でやり直し。Esc で止める。ボイとは、スペイン語で、行くよ、という意味です。ブラインドサッカーでは、ボールを取りに行く選手が必ずこう叫ぶ決まりです。みんな目が見えないので、黙って寄せると危ないから。黙って当たるとファウルです。Space で始めます。',
-    pausedSay: '止めています。Space で続けます。H で遊び方。',
+    // 操作のしかた（絵の名前・する事・起きる事）
+    how: [['up', '親指を置いて 上へずらす', '進む。下へずらすと、下がる'], ['flick', '横へ サッとはじく', '向きが変わる。1回で 30度（カチ）'], ['side', '横へずらしたまま', '正面を向いたまま、横に歩く'],
+      ['off', '指を離す', '止まって聞く。鈴がはっきり聞こえる'], ['tap', '画面を トン', '小さく前へ蹴る'], ['kick', '右下「ける」を長く押して離す', '強く蹴る。押したまま横へずらすと、ねらいが動く'],
+      ['voy', '左下「ボイ！」', '相手のボールを取りに行く前に叫ぶ。黙って当たるとファウル'], ['top', '左上「今どこ？」・右上「ゴールは？」', '自分の場所と、ゴールの向きを声で聞く']],
+    howTwist: 'スマホを左右にひねっても、向きが変わります（親指を置いている間だけ。設定でオフにできます）。',
+    appLabel: 'ボイ！ 音だけで遊ぶブラインドサッカー。スマホ用です。はじめての人は、見えかた 1 の、見える練習から。',
+    help: '遊び方。イヤホンをつけて、目を閉じて遊ぶサッカーです。鈴の入ったボールの音で場所を見つけ、足元で運んで、ゴールを決めます。ゴールの裏で、ガイドがポストをカン、カンと叩いています。ボールは止まると鳴りません。止まって2秒たつと、審判が軽く転がします。はじめての人は、見える練習から始めてください。ちゃんと見えて、コーチの声も教えてくれます。動かし方。親指を、画面のどこかに置く。上へずらすと進む。横へずらすと、正面を向いたまま、横に歩く。離すと、止まって聞く。横へサッとはじくと、はじいた方へ 30度、時計の 1時間ぶん回って、カチと鳴る。コーチは向きを時計で言う。2時なら右へ 2回、11時なら左へ 1回、6時はうしろ。画面をトンと押すと、小さく蹴る。右下の けるを長く押して離すと、強く蹴る。押したまま横へずらすと、ねらいが少しずつ動く。左下のボタンで、ボイと叫ぶ。相手のボールを取りに行く前に、必ず叫んでください。黙って当たるとファウルです。相手も、ボイと叫びながら寄ってきます。左上は、今どこ。監督が、自分の場所を言う。右上は、ゴールは。ガイドが、ゴールの向きと距離を言う。上のまんなかか、3本の指で、止まる。真っ暗のときは、前のカン、カンと、うしろの自分のゴールの、GK の手拍子が目印。板に近づくと、その側から風のような音がする。ボイとは、スペイン語で、行くよ、という意味です。',
+    pausedSay: '止めています。上の、つづけるのボタンで、続きます。',
     voiceOn: '声で読みます。', voiceOff: '声を止めました。読み上げソフトだけで読みます。',
-    touch: 'タッチ', swapped: '左右入れかえ中',
+    swapped: '左右入れかえ中',
     rt: { solo: 'ウォームアップ。相手はいません。', tut: '', attack1: '相手が1人、ゴールの前で待っています。ボイの声が来たら、よけてゴールへ。', attack2: '相手が2人。ボイの声をよけて、ゴールへ。',
-      defend: '次は守り。相手がボールを持って、こちらのゴールへ来ます。鈴の音を追いかけ、相手に寄る直前に V でボイ。取り返したら、向こうのゴールへ。' },
-    tname: { pk: 'PK', solo: '1人', tut: 'お手本', attack1: '相手1人', attack2: '相手2人', defend: '守り' },
+      defend: '次は守り。相手がボールを持って、こちらのゴールへ来ます。鈴の音を追いかけ、相手に寄る直前に、左下のボイのボタン。取り返したら、向こうのゴールへ。' },
+    tname: { pk: 'PK', solo: 'ウォームアップ', tut: 'お手本', attack1: '相手1人', attack2: '相手2人', defend: '守り' },
     foul: (k, m, why) => (why === 'expired' ? 'ファウル！ ボイと叫んでから時間がたっていました。' : 'ファウル！ ボイと言わずに当たりました。') + `60秒以内は ${m}本中 ${k}本。`,
     taken: '取られた', got: '取った',
-    net: { host: '🌐 PK 友だちと：合言葉をつくる', join: '入る', ph: '合言葉 4けた', prep: 'じゅんび中…', code: c => `合言葉は「${c}」。友だちに伝えて、入ってくるのを待っています…`,
+    net: { title: '友だちと PK', lead: '1人が合言葉をつくり、もう1人が その4けたを入れます。', host: '合言葉をつくる', join: '入る', ph: '合言葉 4けた', prep: 'じゅんび中…', code: c => `合言葉は「${c}」。友だちに伝えて、入ってくるのを待っています…`,
       codeSay: c => `合言葉は、${c}。`, ok: 'つながりました！', okWait: 'つながりました！ 始まるのを待っています…', joining: 'つないでいます…', need4: '合言葉は 4けたの数字です',
       notFound: 'つながりません。合言葉を確かめてください', noOne: 'その合言葉の人がいません', noLib: 'つなぐ道具を読めませんでした（ネットを確かめてください）',
       fail: t => `つなげませんでした（${t}）。お試しのページや会社のネットではつながりません`, lost: 'つながりが切れました',
-      full: 'もう 2人 います。', noPause: 'ネットの たいけつ中は 止められません。', typeCode: '合言葉を入れて、Enter。' },
-    pk: { btn: '🥅 PK たいけつ', youKickLong: 'あなたが蹴る番。ねらいは、← か → で 5度ずつ。GK の、こい！の声と、ガイドのカン、カンを聞いて、Space を長く押して蹴る。',
-      youKick: 'あなたが蹴る番。', youKeepLong: 'あなたが GK。カチを聞いて、ドンのあと すぐ ← → か Space で飛ぶ。', youKeep: 'あなたが GK の番。',
+      full: 'もう 2人 います。', noPause: 'ネットの たいけつ中は 止められません。', typeCode: '合言葉を入れて、入るを押す。' },
+    pk: { btn: '🥅 PK たいけつ', youKickLong: 'あなたが蹴る番。ねらいは、左下と右下のボタンで 5度ずつ。GK の、こい！の声と、ガイドのカン、カンを聞いて、まんなかの けるを長く押して、離す。',
+      youKick: 'あなたが蹴る番。', youKeepLong: 'あなたが GK。カチを聞いて、ドンのあと すぐ、画面の左、まんなか、右の どれかを押して飛ぶ。', youKeep: 'あなたが GK の番。',
       score: (me, them, n) => `${n}本目。${me} 対 ${them}。`, R: '右', L: '左', C: 'まんなか', stay: '動かず', diveR: '右', diveL: '左', diveC: 'まんなか',
       res: { goal: ['ゴール！', '決められた。'], save: ['止められた。', 'セーブ！'], miss: ['外れた！', '外れた！'], post: ['ポスト！', 'ポスト！'] },
       kickLine: (kd, gd, res) => `${kd}に蹴った。GKは${gd}。${res}`, keepLine: (kd, gd, res) => `${kd}に来た。あなたは${gd}。${res}`,
       now: (me, them) => `${me} 対 ${them}。`,
       over: (me, them) => me > them ? `${me} 対 ${them} で、勝ち！` : me < them ? `${me} 対 ${them} で、負け。` : `${me} 対 ${them} で、引き分け。`,
-      streak: n => `PK ${n}連勝！`, again: 'Space で もう一度。',
-      help: 'PK たいけつ。蹴る人と GK を、1本ごとに交代して 5本ずつ。蹴るときは、← か → で、ねらいを 5度ずつ変える。GK の、こい！の声と、ガイドのカン、カンが、ゴールの目印。Space を長く押して蹴る。弱いと止められやすく、強すぎると外れやすい。GK のときは、蹴る人のカチが聞こえる。ドンのあと すぐ、← か → か Space で飛ぶ。' },
+      streak: n => `PK ${n}連勝！`, again: '画面をトンと押すと、もう一度。',
+      help: 'PK たいけつ。蹴る人と GK を、1本ごとに交代して 5本ずつ。蹴るときは、左下と右下のボタンで、ねらいを 5度ずつ変える。GK の、こい！の声と、ガイドのカン、カンが、ゴールの目印。まんなかの けるを長く押して、離すと蹴る。弱いと止められやすく、強すぎると外れやすい。GK のときは、蹴る人のカチが聞こえる。ドンのあと すぐ、画面の左、まんなか、右の どれかを押して飛ぶ。' },
     pos: { own: '自陣', mid: '真ん中', att: '敵陣', left: '左寄り', center: '中央', right: '右寄り',
       fmt: (z, l, hg, dg, hb, db) => `${z}、${l}。ゴールは${hg}時、${dg}メートル。板は${hb}時、${db}メートル。` },
     earTop: 'イヤホンを つけて、目を とじて',
-    seeNote: 'はじめての人へ：レベル 1 は ちゃんと見えます。コーチの声も教えてくれます。慣れたら L で暗くしていきましょう（2＝半透明・3＝輪郭だけ・4＝波紋だけ・5＝真っ暗）。',
+    lvTitle: '見えかた', lvShort: ['', 'はっきり', '半透明', 'りんかく', '波紋だけ', '真っ暗'],
+    lvDesc: ['', 'ピッチが ちゃんと見えて、コーチの声も教えてくれます。', '少しうすく見えます。コーチの声つき。', '線だけ見えます。コーチの声は ときどき。', '音の波紋だけ見えます。監督が場所を言います。', '何も見えません。耳だけで遊びます。'],
     coach: { R: '右', L: '左', there: 'そこ！', twelve: m => `12時、まっすぐ、${m}メートル`, ball: (h, m) => `ボール、${h}時、${m}メートル`,
-      opp: (h, m) => `相手のボール、${h}時、${m}メートル`, callVoy: 'V で、ボイ！',
+      opp: (h, m) => `相手のボール、${h}時、${m}メートル`, callVoy: 'ボイ！と叫んで',
       haveGoal: h => `持ってる。ゴール、${h}時`, haveStraight: 'ゴール、12時、まっすぐ', shootNow: 'まっすぐ、蹴れ！',
-      fine: sd => `ゴール、ほぼ12時。長押しで少し${sd}` },
-    tutClock: (what, h, n, key) => h === 12 ? `${what}は12時、まっすぐ。` : `${what}は${h}時。${key} を ${n}回 押して。`, tutBall: 'ボール', tutGoal: 'ゴール',
+      fine: sd => `ゴール、ほぼ12時。けるを長押しで、少し${sd}` },
+    tutClock: (what, h, n, key) => h === 12 ? `${what}は12時、まっすぐ。` : `${what}は${h}時。${key === '→' ? '右へ' : '左へ'}、${n}回、はじく。`, tutBall: 'ボール', tutGoal: 'ゴール',
     arrowBall: 'ボール', arrowGoal: 'ゴール',
     goSee: '見える練習です。画面を見ながら、音も聞いてください。ボールを探して、ゴールへ。',
-    btnSee: '👀 見える練習（レベル 1）', btnBlind: '🙈 目をとじて（レベル 5）', btnHint: 'はじめての人は「見える練習」から。キーなら 1 か Space＝見える練習、5＝目をとじて。',
-    darker: '次は L で、1 段 暗くしてみよう。',
+    btnSee: '見える練習を はじめる', btnBlind: '目をとじて はじめる', btnGo: 'はじめる', otherGames: 'ほかの遊びかた',
+    howTitle: '操作のしかた', hearHow: '声で聞く', setTitle: '設定', aboutTitle: 'ボイ！とは', pcNote: 'スマホ用のゲームです。スマホで開いて、イヤホンで遊んでください。',
+    dailySub: '世界中が同じ場面', m3Sub: '点の取り合い', pkSub: '蹴る人と GK を交代', earSub: '1分の練習',
+    ui: { where: '今どこ？', guide: 'ゴールは？', pause: '止める', quit: 'やめる', voy: 'ボイ！', kick: 'ける', kickSub: '長押しで強く', L: '左', C: 'まんなか', R: '右', here: 'ここ', skip: 'とばす', next: 'つぎへ', again: 'もう一度', dark: '1段 暗くする', menu: 'メニューへ', redo: 'この1本を やり直す' },
+    setGyro: 'スマホをひねって向く', setVoice: '声で読む', setVoiceSub: 'オフにすると、スマホの読み上げだけ', setLR: 'イヤホンの左右を たしかめる', on: 'オン', off: 'オフ',
+    hint: ['', '横へ サッとはじく', '親指を置いて 上へ', 'そのまま 上へ', '横へ サッとはじく', '「ける」を長く押して、離す'],
+    darker: '次は、1段 暗くしてみよう。',
     ballLeft: 'ボールが離れた', hold: '⚽ 持ってる',
     resume: 'つづける',
-    tut: ['', 'ボールの方を向く。ピッと鳴ったら、ボールの方です。', 'そこ！ W で進む。', 'そのまま W。ボールがついてくる。',
-      'ゴールの方を向く。ポンと鳴ったら、ゴールの方です。', 'Space を長く押して、蹴る。'],
+    tut: ['', '親指を横へサッとはじくと、はじいた方へ回る。ピッと鳴ったら、ボールの方です。', 'そこ！ 親指を置いて、上へずらすと、進む。', 'そのまま上へ。ボールがついてくる。',
+      '親指を横へはじいて、ゴールの方を向く。', '右下の けるを長く押す。押したまま横へずらすと、ねらいが動く。離すと、蹴る。'],
     tutFirst: 'はじめての お手本です。', tutAligned: 'もう、ゴールの方を向いています。', tutBack: 'ボールが離れました。もう一度、ボールの方を向く。',
-    tutRetry: 'もう一度。Space か R で、お手本をやり直します。',
+    tutRetry: 'もう一度。画面をトンと押すと、お手本をやり直します。',
     newRec: '新記録！',
-    tutDone: 'ゴール！ これが、ボイです。次から本番。はじめの2本は1人で、そのあと、ボイと叫ぶ相手が出てきます。Space で次へ。',
+    tutDone: 'ゴール！ これが、ボイです。次から本番。はじめの2本は1人で、そのあと、ボイと叫ぶ相手が出てきます。画面をトンと押すと、次へ。',
     head: { goal: 'ゴール！', timeup: 'タイムアップ。', lost: '決められました。' },
     foulHead: why => why === 'expired' ? 'ファウル！ ボイと叫んでから時間がたっていました。' : 'ファウル！ ボイと言わずに当たりました。',
     body: (s, n, k) => `${s}秒、タッチ${n}回、取られ${k}回。`,
     stars: n => n ? `星${n}つ。` : '星なし。',
     streak: n => `${n}本 連続！`, oppLv: n => `相手の強さ ${n}。`,
     tallyTxt: (k, m) => `60秒以内は ${m}本中 ${k}本。`,
-    nextKeys: 'Space で次、R でもう一度。',
+    nextKeys: '画面をトンと押すと、次へ。',
     missR: '右に外れた！', missL: '左に外れた！', post: 'ポスト！', left30: 'あと30秒！',
     lost: (k, m) => `決められました。60秒以内は ${m}本中 ${k}本。`,
     about: 'このスポーツについて（日本ブラインドサッカー協会）', aboutUrl: 'https://www.b-soccer.jp/',
     small: 'お試し版。ルールの数字は IBSA Blind Football Laws of the Game 2025–2029。', credit: '声：VOICEVOX:冥鳴ひまり',
     voy: 'ボイ（Voy）＝スペイン語で「行くよ！」。ブラインドサッカーでは、ボールを取りに行く選手が必ずこう叫ぶ決まり。みんな目が見えないので、黙って寄せると危ないから。黙って当たるとファウル。',
-    lrIntro: 'イヤホンがなければ、左右だけ分かれば大丈夫です。左右のテストです。鈴が鳴ったほうの矢印キーを押してください。左なら左、右なら右。',
-    lrMsg: '左右テスト\n鈴が鳴ったほうの ← か → を押す\n（Enter でとばす）',
+    lrIntro: '左右のテストです。鈴が鳴ったほうの、画面の半分を押してください。左なら左、右なら右。',
+    lrMsg: '左右テスト\n鈴が鳴ったほうを押す',
     lrOK: '左右よし。', lrFlip: '左右が逆のようです。こちらで入れかえました。', lrRetry: 'もう一度やります。',
     go: '目を閉じてください。ボールを探して、ゴールへ。', next: '次の1本。',
     goal: (s, n, k, m) => `ゴール！ ${s}秒、タッチ${n}回。60秒以内は ${m}本中 ${k}本。`,
     timeup: (k, m) => `タイムアップ。60秒以内は ${m}本中 ${k}本。`, out: 'アウト。',
     straight: 'まっすぐ', slR: '少し右', slL: '少し左', right: '右', left: '左', backR: 'うしろ。右から回って', backL: 'うしろ。左から回って',
     askFmt: (d, m) => `${d}、${m}メートル！`, askShoot: m => `まっすぐ、${m}メートル。打て！`,
-    calIntro: '向きのテストです。鈴の鳴るほうを向いて、Space を押してください。',
-    calMsg: (i, n) => `向きのテスト ${i}/${n}\n鈴のほうを向いて Space`,
+    calIntro: '向きのテストです。鈴の鳴るほうを向いて、トンと押してください。',
+    calMsg: (i, n) => `向きのテスト ${i}/${n}\n鈴のほうを向いて トン`,
     calDone: (a, k, n) => `終わり。ズレは平均 ${a}度。15度以内は ${n}回中 ${k}回。`,
     lrDone: (k, n) => `左右テスト、${n}回中 ${k}回正解。`,
-    earBtn: '👂 耳のけいこ（1分）', earTitle: '耳のけいこ', earIntro: '耳のけいこです。3つの練習をします。',
-    ear: ['1つめ。鈴の鳴るほうを向いて、Space。', '2つめ。カン、カンと鳴る、ゴールのほうを向いて、Space。',
-      '3つめ。まっすぐ前に、板があります。W をちょんちょんと押して、少しずつ進む。風の音がしたら、板はすぐそこ。ぶつかる前に止まって、Space。'],
+    earBtn: '👂 耳のけいこ', earTitle: '耳のけいこ', earIntro: '耳のけいこです。3つの練習をします。',
+    ear: ['1つめ。左下と右下のボタンで、向きを変える。鈴の鳴るほうを向いて、まんなか下の ここを押す。', '2つめ。カン、カンと鳴る、ゴールのほうを向いて、ここを押す。',
+      '3つめ。まっすぐ前に、板があります。親指を上へずらして、少しずつ進む。風の音がしたら、板はすぐそこ。ぶつかる前に離して、下の ここを押す。'],
     earDeg: n => `${n}度。`, earCm: n => `板まで、${n}センチ。`, earHit: 'ぶつかった。',
     earDone: r => `終わり。鈴は平均 ${r.bell}度。ゴールは平均 ${r.goal}度。` + (r.wall != null ? `板は平均 ${r.wall}センチ。` : '') + (r.hits ? `ぶつかったのは ${r.hits}回。` : ''),
-    earBetter: '前より、よくなりました。', earAgain: 'Space で もう一度。Esc で やめる。',
-    earMsg: (d, i, n) => ['鈴のほうを向いて Space', 'カン、カンのゴールを向いて Space', 'W で少しずつ進み、板の手前で Space'][d] + `\n耳のけいこ ${d + 1}/3 ・ ${i}/${n}`,
+    earBetter: '前より、よくなりました。', earAgain: '画面をトンと押すと、もう一度。',
+    earMsg: (d, i, n) => ['鈴のほうを向いて「ここ」', 'カン、カンのゴールを向いて「ここ」', '親指を上へ。板の手前で「ここ」'][d] + `\n耳のけいこ ${d + 1}/3 ・ ${i}/${n}`,
     earSum: r => `鈴 ±${r.bell}°・ゴール ±${r.goal}°` + (r.wall != null ? `・板 ${r.wall}cm` : '') + (r.hits ? `・ぶつかった ${r.hits}回` : ''),
-    earLast: '前回の耳のけいこ：', earKeys: 'Space＝もう一度 ・ Esc＝やめる',
+    earLast: '前回の耳のけいこ：',
     dailyBtn: '📅 きょうの1本', m3Btn: '⚽ 3分マッチ',
     dailyGo: 'きょうの1本。世界中が、同じ場面です。相手が1人。ボイの声をよけて、ゴールへ。', dailyDone: 'きょうの分は、もう数えました。',
     days: n => `${n}日連続。`,
     recall: (m, n, k, blind) => (blind ? '目を閉じて、' : '') + `${m}メートル走って、鈴を${n}回鳴らし、ボイを${k}回聞いた。`,
-    endKeys: 'S で送る。R でもう一度。Space でメニューへ。',
+    endKeys: '画面のボタンで、友だちに送る、もう一度、メニューへ。',
     matchGo: '3分マッチ。点を多く取ったほうが勝ち。', mt: { solo: '', attack1: '相手1人。', attack2: '相手2人。', defend: '守り！相手が来る。' }, left60: 'あと1分！', full: '試合終了！',
-    cShare: '送る（S）', cAgain: 'もう一度（R）', cMenu: 'メニューへ（Space）', copied: 'コピーしました。', cHint: '画像は長押し（右クリック）で保存できます',
+    cShare: '友だちに送る', cAgain: 'もう一度', cMenu: 'メニューへ', copied: 'コピーしました。', cHint: '画像は長押しで保存できます',
     dailyMenu: (done, r, n) => (done ? '📅 きょうは済み：' + (r && r.ok ? `ゴール ${r.time}秒` : 'ノーゴール') : '📅 きょうの分は まだ') + (n >= 2 ? ` ・ ${n}日連続` : ''),
-    touchSay: 'スマホでは、左半分で、指を上へすべらせて進む。横へすべらせて向きを変える。右半分をタップで蹴る。長押しで強く。右半分を上へすべらせて、ボイ。',
-    thumbSay: '親指モードです。親指を、画面のどこかに置く。上へずらすと進む。横へずらすと、正面を向いたまま、横に歩く。離すと止まって聞く。トンで蹴る。もう1本の指を長く押すと、強く蹴る。2本の指で同時にトンで、ボイ。',
-    gyroSayOn: '向きを変えるときは、親指を置いたまま、スマホを左右にひねる。カチ1回で30度。',
-    gyroSayNo: 'ジャイロが使えないので、はじいて回ります。親指を横へサッとはじいて離すと、カチ1回で30度。',
+    thumbSay: '親指を、画面のどこかに置く。上へずらすと進む。横へずらすと、正面を向いたまま、横に歩く。離すと、止まって聞く。横へサッとはじくと、向きが変わる。右下が、ける。左下が、ボイ。',
+    gyroSayOn: '親指を置いたまま、スマホを左右にひねる。カチ1回で30度。',
+    gyroSayNo: 'このスマホでは、ひねりが使えません。横へはじいて回ります。',
     gyroOnSay: 'ひねって向く、オン。', gyroOffSay: 'ひねって向く、オフ。はじいて回ります。',
-    gyroBtn: on => on ? '🌀 ひねって向く：オン（押すとオフ）' : '🌀 ひねって向く：オフ（押すとオン）',
-    thumbNote: '👍 親指モード（電車でも・画面を見ないで）：画面のどこかに親指を置く＝そこが真ん中／上へずらす＝進む（下＝下がる）／横へずらす＝正面を向いたまま横歩き（斜めもできる）／親指を置いたままスマホをひねる＝向きが変わる（約 20° でカチ＝30°・大きく回るときは ひねって戻すをくり返す）／ひねりが使えないとき・オフのとき＝横へサッとはじいて離す＝カチ 30°／離す＝止まって聞く／トン＝蹴る（ちょん）／もう 1 本の指を長押し＝強く蹴る（その指を上へすべらせる＝ボイ！）／2 本指で同時にトン＝ボイ！／上のはし＝左「今どこ？」・右「ガイド」／3 本指＝止める',
-    touchNote: '📱 スマホ・タブレット：左半分＝指を上へすべらせて進む（下へ＝下がる）・横へすべらせて向きを変える（カチ 1 回＝30°）／右半分＝タップで蹴る・長押しで強く・上へすべらせて「ボイ！」／画面の上のはし＝左「今どこ？」・右「ガイドに聞く」／3 本指＝止める',
     cardDaily: 'きょうの1本', cardMatch: '3分マッチ', cardGoal: 'ゴール！', cardNo: 'ノーゴール', cardSec: '秒', cardTry: 'あしたも、同じ時間に。',
     cardWin: '勝ち！', cardLose: '負け', cardDraw: '引き分け',
-    cardStats: (m, n, k) => `走った ${m}m ・ 鈴 ${n}回 ・ 聞いたボイ ${k}回`, cardLv: l => `暗さ レベル${l}` + (l >= 5 ? '（真っ暗）' : ''), cardDays: n => `${n}日連続`,
+    cardStats: (m, n, k) => `走った ${m}m ・ 鈴 ${n}回 ・ 聞いたボイ ${k}回`, cardLv: l => `見えかた ${l}` + (l >= 5 ? '（真っ暗）' : ''), cardDays: n => `${n}日連続`,
     cardFoot: '目を閉じて遊ぶ、音だけのサッカー',
-    paused: '止めています', lvName: l => l >= 5 ? 'レベル5、真っ暗' : `レベル${l}`,
+    paused: '止めています', lvName: l => l >= 5 ? '見えかた5、真っ暗' : `見えかた${l}`,
   },
   en: {
     sub: 'Blind football you play by ear',
     lead: ['Put on earphones and <b>close your eyes</b>.',
       'Find the ball by the sound of the bells inside it, dribble it, and score.',
       'Behind the goal, the guide knocks on the posts: "clang, clang". A ball that stops is silent. After 2 seconds the referee gives it a light roll.'],
-    keys: [['W / ↑', 'forward (S / ↓ back)'], ['A D / ← →', 'one tap = 30° (one hour on a clock), hold = keep turning'], ['Z / C', 'sidestep left / right (keep facing forward)'], ['Shift', 'sprint (you breathe hard)'],
-      ['Space', 'tap = small push, hold = strong kick'], ['E', 'ask the guide (goal direction and distance)'], ['Q', 'where am I? (the coach tells your zone, the goal and the board)'],
-      ['nothing', 'stand still and listen'], ['L', 'darkness 1→5 (1 = visible practice with coach / 5 = total dark)'], ['R / Esc', 'restart / pause'],
-      ['V', 'Voy! (shout before going for their ball)'], ['P', 'penalty shoot-out (title screen)'], ['O / J', 'shoot-out with a friend: make a code / join with a code'], ['T / M', 'today\u2019s one (same play worldwide) / 3-minute match. Title screen'], ['K', 'ear training (find the bells, the goal and the board by ear; title screen)'], ['H', 'hear how to play'], ['N', 'voice ⇔ screen reader only']],
-    start: 'Press Space to start',
-    appLabel: 'Voy! Blind football you play by ear. Press H to hear how to play. Press 1 or Space for visible practice, 5 to play with eyes closed. First time? Start with visible practice.',
-    help: 'How to play. First time? Press 1 or Space to start with visible practice. Level 1 is fully visible and a coach talks you through it. As you get used to it, press L to make it darker. Press 5 to play with eyes closed. Put on earphones and close your eyes. Find the ball by the sound of the bells inside it, dribble it, and score. Behind the goal, the guide knocks on the posts. A ball that stops is silent. After 2 seconds the referee gives it a light roll. Keys. W or up arrow, forward. S or down arrow, back. A and D, or left and right arrows, turn. One tap turns exactly 30 degrees, one hour on a clock, with a click. The coach tells directions as clock hours: 2 o’clock is two taps right, 11 o’clock is one tap left, 6 o’clock is behind you. Shift, sprint. Tap Space for a small push. Hold Space for a strong kick. E asks the guide for the goal direction and distance. Q asks the coach where you are. In the dark, the clang, clang ahead and your goalkeeper clapping behind you are your landmarks. Near a board you hear a soft wind from that side. V shouts Voy. Always shout before going for the other team\u2019s ball. Contact without shouting is a foul. Opponents shout Voy as they come at you. Press nothing to stand still and listen. L changes darkness from 1 to 5. N switches voice and screen reader only. On the title screen, K starts ear training, T is today\u2019s one, M is a three-minute match. R restarts. Escape pauses. Voy is Spanish for, I am coming. In blind football, the player going for the ball must always shout it. Nobody can see, so closing in silently is dangerous. Contact without shouting is a foul. Press Space to start.',
-    pausedSay: 'Paused. Press Space to continue. H for how to play.',
+    how: [['up', 'Put your thumb down, slide up', 'Move. Slide down to step back'], ['flick', 'Flick sideways', 'Turn. One flick = 30° (a click)'], ['side', 'Slide sideways and keep it there', 'Sidestep while facing forward'],
+      ['off', 'Lift your thumb', 'Stop and listen. The bells get clearer'], ['tap', 'Tap the screen', 'A small push forward'], ['kick', 'Hold Kick (bottom right), let go', 'A strong kick. Slide while holding to aim'],
+      ['voy', 'Voy! (bottom left)', 'Shout before you go for their ball. Silent contact is a foul'], ['top', 'Where am I? (top left), Goal? (top right)', 'Hear your position and the way to the goal']],
+    howTwist: 'You can also twist the phone to turn (only while your thumb is down; switch it off in Settings).',
+    appLabel: 'Voy! Blind football you play by ear, on your phone. First time? Start with visible practice, view 1.',
+    help: 'How to play. Put on earphones and close your eyes. Find the ball by the sound of the bells inside it, dribble it, and score. Behind the goal, the guide knocks on the posts. A ball that stops is silent. After 2 seconds the referee gives it a light roll. First time? Start with visible practice. You can see everything, and a coach talks you through it. Moving. Put your thumb anywhere on the screen. Slide up to move. Slide sideways to sidestep while facing forward. Lift it to stop and listen. Flick sideways to turn 30 degrees, one hour on a clock, with a click. The coach tells directions as clock hours: 2 o’clock is two flicks right, 11 o’clock is one flick left, 6 o’clock is behind you. Tap the screen for a small push. Hold Kick, bottom right, and let go for a strong kick. Slide while holding to aim. The bottom left button shouts Voy. Always shout before going for the other team’s ball. Contact without shouting is a foul. Opponents shout Voy as they come at you. Top left, the coach tells you where you are. Top right, the guide tells you where the goal is. The top middle button, or three fingers, pauses. In the dark, the clang, clang ahead and your goalkeeper clapping behind you are your landmarks. Near a board you hear a soft wind from that side. Voy is Spanish for, I am coming.',
+    pausedSay: 'Paused. Use the Continue button at the top.',
     voiceOn: 'Voice on.', voiceOff: 'Voice off. Screen reader only.',
-    touch: 'touch', swapped: 'L/R swapped',
+    swapped: 'L/R swapped',
     rt: { solo: 'Warm-up. No defenders.', tut: '', attack1: 'One defender waits in front of the goal. When you hear Voy, slip past and score.', attack2: 'Two defenders. Dodge the Voy calls and score.',
-      defend: 'Now you defend. They have the ball and are coming at your goal. Follow the bells, and press V to shout Voy just before you close in. Win it back and score at the other end.' },
-    tname: { pk: 'PK', solo: 'solo', tut: 'tutorial', attack1: '1 defender', attack2: '2 defenders', defend: 'defend' },
+      defend: 'Now you defend. They have the ball and are coming at your goal. Follow the bells, and use the Voy button, bottom left, just before you close in. Win it back and score at the other end.' },
+    tname: { pk: 'PK', solo: 'warm-up', tut: 'tutorial', attack1: '1 defender', attack2: '2 defenders', defend: 'defend' },
     foul: (k, m, why) => (why === 'expired' ? 'Foul! Your Voy was too long ago. ' : 'Foul! You made contact without shouting Voy. ') + `Under 60 seconds: ${k} of ${m}.`,
     taken: 'Lost it', got: 'Got it',
-    net: { host: '🌐 Shoot-out with a friend: make a code', join: 'Join', ph: '4-digit code', prep: 'Getting ready…', code: c => `Your code is "${c}". Tell your friend and wait…`,
+    net: { title: 'Shoot-out with a friend', lead: 'One of you makes a code, the other types the 4 digits.', host: 'Make a code', join: 'Join', ph: '4-digit code', prep: 'Getting ready…', code: c => `Your code is "${c}". Tell your friend and wait…`,
       codeSay: c => `Your code is ${c}.`, ok: 'Connected!', okWait: 'Connected! Waiting for the start…', joining: 'Connecting…', need4: 'The code is 4 digits',
       notFound: 'Could not connect. Check the code', noOne: 'Nobody has that code', noLib: 'Could not load the connection library (check your network)',
       fail: t => `Could not connect (${t}). It does not work on preview pages or office networks`, lost: 'Connection lost',
-      full: 'There are already two players.', noPause: 'You cannot pause an online shoot-out.', typeCode: 'Type the code, then Enter.' },
-    pk: { btn: '🥅 Penalty shoot-out', youKickLong: 'Your kick. Aim with left or right, 5 degrees per tap. Listen to the keeper calling and the guide knocking on the posts, then hold Space to kick.',
-      youKick: 'Your kick.', youKeepLong: 'You keep goal. Listen to the clicks; right after the thump, left, right or Space to dive.', youKeep: 'You are the keeper.',
+      full: 'There are already two players.', noPause: 'You cannot pause an online shoot-out.', typeCode: 'Type the code, then tap Join.' },
+    pk: { btn: '🥅 Penalty shoot-out', youKickLong: 'Your kick. Aim with the bottom left and bottom right buttons, 5 degrees per tap. Listen to the keeper calling and the guide knocking on the posts, then hold Kick in the middle and let go.',
+      youKick: 'Your kick.', youKeepLong: 'You keep goal. Listen to the clicks. Right after the thump, touch the left, middle or right of the screen to dive.', youKeep: 'You are the keeper.',
       score: (me, them, n) => `Kick ${n}. ${me} to ${them}.`, R: 'right', L: 'left', C: 'the middle', stay: 'stayed', diveR: 'went right', diveL: 'went left', diveC: 'stayed in the middle',
       res: { goal: ['Goal!', 'They scored.'], save: ['Saved.', 'Save!'], miss: ['Wide!', 'Wide!'], post: ['Post!', 'Post!'] },
       kickLine: (kd, gd, res) => `You kicked ${kd}. The keeper ${gd}. ${res}`, keepLine: (kd, gd, res) => `It went ${kd}. You ${gd}. ${res}`,
       now: (me, them) => `${me} to ${them}.`,
       over: (me, them) => me > them ? `${me} to ${them}. You win!` : me < them ? `${me} to ${them}. You lose.` : `${me} to ${them}. A draw.`,
-      streak: n => `${n} shoot-out wins in a row!`, again: 'Space to play again.',
-      help: 'Penalty shoot-out. You and the other side take turns, five kicks each. When kicking, aim with left or right, 5 degrees per tap. The keeper calling and the guide knocking on the posts mark the goal. Hold Space to kick. Too soft is easy to save, too hard goes wide. When keeping, you hear the kicker\u2019s aiming clicks. Right after the thump, press left, right or Space to dive.' },
+      streak: n => `${n} shoot-out wins in a row!`, again: 'Tap the screen to play again.',
+      help: 'Penalty shoot-out. You and the other side take turns, five kicks each. When kicking, aim with the bottom left and bottom right buttons, 5 degrees per tap. The keeper calling and the guide knocking on the posts mark the goal. Hold Kick in the middle and let go. Too soft is easy to save, too hard goes wide. When keeping, you hear the kicker’s aiming clicks. Right after the thump, touch the left, middle or right of the screen to dive.' },
     pos: { own: 'Your third', mid: 'Middle', att: 'Their third', left: 'left side', center: 'centre', right: 'right side',
       fmt: (z, l, hg, dg, hb, db) => `${z}, ${l}. Goal at ${hg} o\u2019clock, ${dg} metres. Board at ${hb} o\u2019clock, ${db} metres.` },
     earTop: 'Put on earphones. Close your eyes.',
-    seeNote: 'First time? Level 1 is fully visible and a coach talks you through it. As you get used to it, press L to make it darker (2 = see-through, 3 = outlines, 4 = ripples only, 5 = total dark).',
+    lvTitle: 'What you see', lvShort: ['', 'Clear', 'Faint', 'Outlines', 'Ripples', 'Dark'],
+    lvDesc: ['', 'You see the whole pitch, and a coach talks you through it.', 'The pitch is faint. The coach still talks.', 'Only lines. The coach speaks now and then.', 'Only ripples of sound. The coach tells you where you are.', 'Nothing at all. You play by ear.'],
     coach: { R: 'right', L: 'left', there: 'There!', twelve: m => `12 o'clock, straight, ${m} metres`, ball: (h, m) => `Ball, ${h} o'clock, ${m} metres`,
-      opp: (h, m) => `Their ball, ${h} o'clock, ${m} metres`, callVoy: 'Press V, Voy!',
+      opp: (h, m) => `Their ball, ${h} o'clock, ${m} metres`, callVoy: 'Shout Voy!',
       haveGoal: h => `Got it. Goal, ${h} o'clock`, haveStraight: `Goal, 12 o'clock, straight`, shootNow: 'Straight, shoot!',
-      fine: sd => `Goal almost at 12. Hold to turn a little ${sd}` },
-    tutClock: (what, h, n, key) => h === 12 ? `${what} is at 12 o'clock, straight ahead.` : `${what} is at ${h} o'clock. Press ${key} ${n} time${n > 1 ? 's' : ''}.`, tutBall: 'The ball', tutGoal: 'The goal',
+      fine: sd => `Goal almost at 12. Hold Kick and slide a little ${sd}` },
+    tutClock: (what, h, n, key) => h === 12 ? `${what} is at 12 o'clock, straight ahead.` : `${what} is at ${h} o'clock. Flick ${key === '→' ? 'right' : 'left'} ${n} time${n > 1 ? 's' : ''}.`, tutBall: 'The ball', tutGoal: 'The goal',
     arrowBall: 'Ball', arrowGoal: 'Goal',
     goSee: 'Visible practice. Watch the screen and listen too. Find the ball, and go for goal.',
-    btnSee: '👀 Visible practice (level 1)', btnBlind: '🙈 Eyes closed (level 5)', btnHint: 'First time? Start with visible practice. Keys: 1 or Space = visible practice, 5 = eyes closed.',
-    darker: 'Next, press L to make it one step darker.',
+    btnSee: 'Start visible practice', btnBlind: 'Start with eyes closed', btnGo: 'Start', otherGames: 'Other ways to play',
+    howTitle: 'Controls', hearHow: 'Hear it', setTitle: 'Settings', aboutTitle: 'What is Voy?', pcNote: 'This game is made for phones. Open it on your phone and use earphones.',
+    dailySub: 'Same play worldwide', m3Sub: 'Most goals wins', pkSub: 'Kick, then keep goal', earSub: 'One-minute drill',
+    ui: { where: 'Where am I?', guide: 'Goal?', pause: 'Pause', quit: 'Quit', voy: 'Voy!', kick: 'Kick', kickSub: 'hold for power', L: 'Left', C: 'Middle', R: 'Right', here: 'Here', skip: 'Skip', next: 'Next', again: 'Again', dark: 'One step darker', menu: 'Menu', redo: 'Restart this one' },
+    setGyro: 'Twist the phone to turn', setVoice: 'Spoken voice', setVoiceSub: 'Off = your screen reader only', setLR: 'Check left and right earphones', on: 'On', off: 'Off',
+    hint: ['', 'Flick sideways', 'Thumb down, slide up', 'Keep sliding up', 'Flick sideways', 'Hold Kick, then let go'],
+    darker: 'Next, try it one step darker.',
     ballLeft: 'Ball is away', hold: '⚽ on your foot',
     resume: 'Continue',
-    tut: ['', 'Face the ball. A beep means you are facing it.', 'There! Press W to walk.', 'Keep pressing W. The ball comes with you.',
-      'Face the goal. A pop means you are facing it.', 'Hold Space, then let go to kick.'],
+    tut: ['', 'Flick your thumb sideways to turn that way. A beep means you are facing the ball.', 'There! Put your thumb down and slide up to move.', 'Keep sliding up. The ball comes with you.',
+      'Flick sideways to face the goal.', 'Hold Kick, bottom right. Slide while holding to aim. Let go to kick.'],
     tutFirst: 'Your first try.', tutAligned: 'You are already facing the goal.', tutBack: 'The ball got away. Face the ball again.',
-    tutRetry: 'Once more. Press Space or R to try the tutorial again.',
+    tutRetry: 'Once more. Tap the screen to try again.',
     newRec: 'New record!',
-    tutDone: 'Goal! That is Voy. Now the real thing. The first two are on your own, then defenders who shout Voy join in. Press Space for next.',
+    tutDone: 'Goal! That is Voy. Now the real thing. The first two are on your own, then defenders who shout Voy join in. Tap the screen for the next one.',
     head: { goal: 'Goal!', timeup: 'Time up.', lost: 'They scored.' },
     foulHead: why => why === 'expired' ? 'Foul! Your Voy was too long ago.' : 'Foul! You made contact without shouting Voy.',
     body: (s, n, k) => `${s} seconds, ${n} touches, lost the ball ${k} times.`,
     stars: n => n ? `${n} star${n > 1 ? 's' : ''}.` : 'No stars.',
     streak: n => `${n} in a row!`, oppLv: n => `Defender level ${n}.`,
     tallyTxt: (k, m) => `Under 60 seconds: ${k} of ${m}.`,
-    nextKeys: 'Space for next, R to retry.',
+    nextKeys: 'Tap the screen for the next one.',
     missR: 'Wide right!', missL: 'Wide left!', post: 'Post!', left30: '30 seconds left!',
     lost: (k, m) => `They scored. Under 60 seconds: ${k} of ${m}.`,
     about: 'About blind football (IBSA)', aboutUrl: 'https://blindfootball.sport/',
     small: 'Trial version. Numbers from IBSA Blind Football Laws of the Game 2025–2029.', credit: 'Voice: VOICEVOX:冥鳴ひまり (Japanese)',
     voy: 'Voy = Spanish for "I’m coming!". In blind football, the player going for the ball must always shout it. Nobody can see, so closing in silently is dangerous. Contact without shouting is a foul.',
-    lrIntro: 'No earphones? It is fine as long as you can tell left from right. Left right test. Press the arrow key on the side where the bells ring.',
-    lrMsg: 'Left / right test\nPress ← or → where the bells ring\n(Enter to skip)',
+    lrIntro: 'Left right test. Touch the half of the screen where the bells ring.',
+    lrMsg: 'Left / right test\nTouch the side where the bells ring',
     lrOK: 'Left and right are fine.', lrFlip: 'Your left and right seem swapped. I swapped them for you.', lrRetry: 'Once more.',
     go: 'Close your eyes. Find the ball, and go for goal.', next: 'Next one.',
     goal: (s, n, k, m) => `Goal! ${s} seconds, ${n} touches. Under 60 seconds: ${k} of ${m}.`,
     timeup: (k, m) => `Time up. Under 60 seconds: ${k} of ${m}.`, out: 'Out.',
     straight: 'straight', slR: 'a little right', slL: 'a little left', right: 'right', left: 'left', backR: 'behind you, turn right', backL: 'behind you, turn left',
     askFmt: (d, m) => `${d}, ${m} metres!`, askShoot: m => `Straight, ${m} metres. Shoot!`,
-    calIntro: 'Direction test. Turn toward the bells and press Space.',
-    calMsg: (i, n) => `Direction test ${i}/${n}\nturn to the bells, press Space`,
+    calIntro: 'Direction test. Turn toward the bells and tap.',
+    calMsg: (i, n) => `Direction test ${i}/${n}\nturn to the bells, tap`,
     calDone: (a, k, n) => `Done. Average error ${a} degrees. Within 15 degrees: ${k} of ${n}.`,
     lrDone: (k, n) => `Left right test: ${k} of ${n} correct.`,
-    earBtn: '👂 Ear training (1 min)', earTitle: 'Ear training', earIntro: 'Ear training. Three drills.',
-    ear: ['One. Turn toward the bells and press Space.', 'Two. Turn toward the goal, where you hear clang, clang, and press Space.',
-      'Three. A board is straight ahead. Tap W to move a little at a time. When you hear the wind, the board is right there. Stop before you hit it and press Space.'],
+    earBtn: '👂 Ear training', earTitle: 'Ear training', earIntro: 'Ear training. Three drills.',
+    ear: ['One. Turn with the bottom left and bottom right buttons. Face the bells, then touch Here, bottom middle.', 'Two. Face the goal, where you hear clang, clang, and touch Here.',
+      'Three. A board is straight ahead. Slide your thumb up to move a little at a time. When you hear the wind, the board is right there. Lift your thumb before you hit it and touch Here.'],
     earDeg: n => `${n} degrees.`, earCm: n => `${n} centimetres to the board.`, earHit: 'You hit it.',
     earDone: r => `Done. Bells: ${r.bell} degrees on average. Goal: ${r.goal} degrees.` + (r.wall != null ? ` Board: ${r.wall} centimetres.` : '') + (r.hits ? ` Hit the board ${r.hits} times.` : ''),
-    earBetter: 'Better than last time.', earAgain: 'Space to go again. Escape to quit.',
-    earMsg: (d, i, n) => ['turn to the bells, press Space', 'turn to the clang-clang goal, press Space', 'tap W, stop just before the board, press Space'][d] + `\nEar training ${d + 1}/3 · ${i}/${n}`,
+    earBetter: 'Better than last time.', earAgain: 'Tap the screen to go again.',
+    earMsg: (d, i, n) => ['Face the bells, then Here', 'Face the clang-clang goal, then Here', 'Thumb up. Here, just before the board'][d] + `\nEar training ${d + 1}/3 · ${i}/${n}`,
     earSum: r => `bells ±${r.bell}° · goal ±${r.goal}°` + (r.wall != null ? ` · board ${r.wall} cm` : '') + (r.hits ? ` · hit ${r.hits}` : ''),
-    earLast: 'Last ear training: ', earKeys: 'Space = again · Esc = quit',
+    earLast: 'Last ear training: ',
     dailyBtn: '📅 Today\u2019s one', m3Btn: '⚽ 3-minute match',
     dailyGo: 'Today\u2019s one. The whole world gets the same play. One opponent. Dodge the Voy and score.', dailyDone: 'Today already counted.',
     days: n => `${n} days in a row.`,
     recall: (m, n, k, blind) => (blind ? 'Eyes closed, you ' : 'You ') + `ran ${m} metres, rang the bells ${n} times, and heard Voy ${k} times.`,
-    endKeys: 'S to share. R to go again. Space for the menu.',
+    endKeys: 'Use the buttons to share, go again, or open the menu.',
     matchGo: 'Three-minute match. Most goals wins.', mt: { solo: '', attack1: 'One opponent.', attack2: 'Two opponents.', defend: 'Defend! They are coming.' }, left60: 'One minute left!', full: 'Full time!',
-    cShare: 'Share (S)', cAgain: 'Again (R)', cMenu: 'Menu (Space)', copied: 'Copied.', cHint: 'Long-press (right-click) the image to save it',
+    cShare: 'Share', cAgain: 'Again', cMenu: 'Menu', copied: 'Copied.', cHint: 'Long-press the image to save it',
     dailyMenu: (done, r, n) => (done ? '📅 Done today: ' + (r && r.ok ? `goal in ${r.time}s` : 'no goal') : '📅 Today\u2019s one is waiting') + (n >= 2 ? ` · ${n} days in a row` : ''),
-    touchSay: 'On a phone: on the left half, slide up to move, slide sideways to turn. Tap the right half to kick, hold for a strong kick. Slide up on the right half to shout Voy.',
-    thumbSay: 'Thumb mode. Put your thumb anywhere on the screen. Slide up to move. Slide sideways to sidestep while facing forward. Let go to stop and listen. Tap to kick. Hold a second finger for a strong kick. Tap with two fingers together to shout Voy.',
-    gyroSayOn: 'To turn, keep your thumb down and twist the phone left or right. 30 degrees per click.',
-    gyroSayNo: 'The gyro is not available, so flick to turn. Flick your thumb sideways and let go: 30 degrees per click.',
+    thumbSay: 'Put your thumb anywhere on the screen. Slide up to move. Slide sideways to sidestep while facing forward. Lift it to stop and listen. Flick sideways to turn. Bottom right is Kick. Bottom left is Voy.',
+    gyroSayOn: 'Keep your thumb down and twist the phone left or right. 30 degrees per click.',
+    gyroSayNo: 'Twisting is not available on this phone. Flick sideways to turn.',
     gyroOnSay: 'Twist to turn, on.', gyroOffSay: 'Twist to turn, off. Flick to turn.',
-    gyroBtn: on => on ? '🌀 Twist to turn: on (tap to switch off)' : '🌀 Twist to turn: off (tap to switch on)',
-    thumbNote: '👍 Thumb mode (on a train, eyes off the screen): put your thumb anywhere = that is the centre / slide up = move (down = back) / slide sideways = sidestep while facing forward (diagonals work too) / keep your thumb down and twist the phone = turn (about 20° of twist = one 30° click; twist and return to turn further) / if twisting is unavailable or off = flick sideways and let go = 30° / let go = stop and listen / tap = small kick / hold a second finger = strong kick (slide it up = “Voy!”) / two-finger tap = “Voy!” / top edge = left “where am I?”, right “guide” / three fingers = pause',
-    touchNote: '📱 Phone / tablet: left half = slide up to move (down = back), slide sideways to turn (one click = 30°) / right half = tap to kick, hold for power, slide up to shout “Voy!” / top edge = left “where am I?”, right “ask the guide” / three fingers = pause',
     cardDaily: 'Today\u2019s one', cardMatch: '3-minute match', cardGoal: 'GOAL!', cardNo: 'No goal', cardSec: 's', cardTry: 'Same time tomorrow.',
     cardWin: 'Win!', cardLose: 'Lost', cardDraw: 'Draw',
-    cardStats: (m, n, k) => `ran ${m} m · bells ${n} · Voy heard ${k}`, cardLv: l => `darkness level ${l}` + (l >= 5 ? ' (total dark)' : ''), cardDays: n => `${n} days in a row`,
+    cardStats: (m, n, k) => `ran ${m} m · bells ${n} · Voy heard ${k}`, cardLv: l => `view ${l}` + (l >= 5 ? ' (total dark)' : ''), cardDays: n => `${n} days in a row`,
     cardFoot: 'Football you play with your eyes closed',
-    paused: 'Paused', lvName: l => l >= 5 ? 'level 5, total dark' : `level ${l}`,
+    paused: 'Paused', lvName: l => l >= 5 ? 'view 5, total dark' : `view ${l}`,
   }
 }[LANG];
 document.documentElement.lang = LANG;
@@ -330,7 +393,6 @@ const OPP_ON = Q.get('opp') !== '0';
 const TYPE_FIX = ['attack1', 'attack2', 'defend'].includes(Q.get('type')) ? Q.get('type') : null;
 const MATCH_T = clamp(+Q.get('mt') || 180, 10, 600);   // 3分マッチの長さ（秒）
 const IS_TOUCH = Q.has('touch') || !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
-const THUMB = !Q.has('nothumb');   // 試しのページでは最初から親指モード   // 親指モード（試し・2026-11-16）：置いた所が真ん中の親指スティック＋もう 1 本の指で蹴る
 const TYPES = ['attack1', 'defend', 'attack2'];   // 1本目＝相手1人を抜く、2本目＝守る、3本目＝相手2人
 const OTURN = Math.PI;                   // 相手は毎秒 180° 回る
 const OPRESS = 4.2, OGUARD = 2.4, OCARRY = 3.2;   // m/s（寄せる・待つ・運ぶ）
@@ -649,7 +711,7 @@ function oStep(w, o) {
   }
 }
 // お手本：次の操作ができるまで先に進まず、5 秒ごとに同じ指示をくり返す
-// ①ボールの方を向く（±10°）→ ②W で触れる → ③そのまま 3 タッチ → ④ゴールの方を向く（±8°）→ ⑤長押しで蹴る → ゴール
+// ①ボールの方を向く（±10°）→ ②W で触れる → ③そのまま 3 タッチ → ④ゴールの方を向く（±15°＝スマホは 30° ずつ回るので。残りは「ける」を押したまま横へずらして合わせる）→ ⑤長押しで蹴る → ゴール
 const D2R = Math.PI / 180;
 function tutTick(w) {
   if (w.type !== 'tut' || w.state !== 'play') return;
@@ -657,8 +719,8 @@ function tutTick(w) {
   let ns = s, back = false;
   if (s === 1 && Math.abs(rb.ang) < 15 * D2R && !P.snapLeft) ns = 2;   // 12 時（±15°）
   else if (s === 2 && w.touches >= 1) ns = 3;
-  else if (s === 3 && w.touches - w.tutT0 >= 3) ns = Math.abs(angG) < 8 * D2R ? 5 : 4;   // もうゴールの方なら ④ は とばす
-  else if (s === 4 && Math.abs(angG) < 8 * D2R) ns = 5;
+  else if (s === 3 && w.touches - w.tutT0 >= 3) ns = Math.abs(angG) < 15 * D2R ? 5 : 4;   // もうゴールの方なら ④ は とばす
+  else if (s === 4 && Math.abs(angG) < 15 * D2R && !P.snapLeft) ns = 5;
   // ③〜⑤でボールが離れたら（蹴ったあと 2.5 秒は待つ）①に戻る
   if (s >= 3 && rb.d > 2 && w.t - w.lastKickT > 2.5) { w.tutLostT += DT; if (w.tutLostT > 1.5) { ns = 1; back = true; } } else w.tutLostT = 0;
   if (ns !== s) { w.tutStage = ns; w.tutT0 = w.touches; w.tutSayT = w.t; w.tutLostT = 0; w.ev.push({ k: 'tut', n: ns, back, aligned: s === 3 && ns === 5 }); }
@@ -998,7 +1060,7 @@ function pkEv(e) {   // PK の出来事 → 音と声（どちらの画面でも
       rip(e.x, e.y, e.out === 'goal' ? 'goal' : 'voy', 2);
       const me = PKME === 'A' ? e.A : e.B, them = PKME === 'A' ? e.B : e.A;
       const line = (iK ? P.kickLine(kdW, gdW, res) : P.keepLine(kdW, gdW, res)) + ' ' + P.now(me, them);
-      setMsg(line); setTimeout(() => say(line), 600);
+      setMsg(res + '\n' + line.replace(res, '').trim()); setTimeout(() => say(line), 600);
       break;
     }
     case 'pkOver': {
@@ -1006,7 +1068,7 @@ function pkEv(e) {   // PK の出来事 → 音と声（どちらの画面でも
       let st = 0; try { st = +(localStorage.getItem('voy_pk_streak') || 0); } catch (x) {}
       st = me > them ? st + 1 : 0; let best = 0; try { best = +(localStorage.getItem('voy_pk_best') || 0); if (!BOT) { localStorage.setItem('voy_pk_streak', String(st)); if (st > best) localStorage.setItem('voy_pk_best', String(st)); } } catch (x) {}
       const txt = P.over(me, them) + (st >= 2 ? ' ' + P.streak(st) : '') + (st > best && st >= 2 ? ' ' + T.newRec : '') + (W.auto ? '' : ' ' + P.again);
-      setMsg((me > them ? '🏆 ' : '') + txt); setTimeout(() => say(txt), 900);
+      setMsg((me > them ? '🏆 ' : '') + txt.replace(P.again, '').trim()); setTimeout(() => say(txt), 900);
       if (A) { if (me > them) SND.cheer(); SND.whistle(0.8); }
       break;
     }
@@ -1407,7 +1469,7 @@ function pickVoice() {
 }
 /* ---- 声：VOICEVOX:冥鳴ひまり の録音を「部品」で並べて話す（voice/himari.json）。無いとき・英語・部品が足りない言葉は、ブラウザの読み上げの声 ----
    部品の作り方：コンソールで voxWanted() → voice/keys.json → py -B voice/make_voice.py（VOICEVOX のエンジンを起動しておく） */
-const VOX_VER = '202611180154-1275';   // 声のファイルの版（make_voice.py が録るたびに書きかえる＝ブラウザが古い声を覚えていても読み直す）
+const VOX_VER = '202612042351-1252';   // 声のファイルの版（make_voice.py が録るたびに書きかえる＝ブラウザが古い声を覚えていても読み直す）
 const VOX = { on: false, clips: null, max: 1, bins: null, bufs: [], dec: [], use: [], srcs: [], until: 0, g: null, miss: {}, off: null, state: 'off', pend: [], waitT: null, gen: 0, pendN: 0, q: Promise.resolve() };
 const voxNorm = s => s.replace(/<[^>]+>/g, '').replace(/[\s「」]/g, '');
 const VOX_PAUSE = { '、': 0.16, '。': 0.12, '！': 0.14, '？': 0.14, '…': 0.2, '：': 0.1, '・': 0.08, '（': 0, '）': 0.08 };
@@ -1415,7 +1477,7 @@ const VOX_PAUSE = { '、': 0.16, '。': 0.12, '！': 0.14, '？': 0.14, '…': 0
 const VOX_READ = { Space: 'スペース', Shift: 'シフト', Esc: 'エスケープ', GK: 'ジーケー', W: 'ダブリュー', S: 'エス', A: 'エー', D: 'ディー', E: 'イー',
   Q: 'キュー', K: 'ケー', T: 'ティー', M: 'エム', L: 'エル', R: 'アール', V: 'ブイ', H: 'エイチ', N: 'エヌ' };
 function voxSpoken(k) {
-  if (k === '→を') return 'みぎを'; if (k === '←を') return 'ひだりを'; if (k === '中') return 'チュウ';
+  if (k === '中') return 'チュウ';
   return k.replace(/[A-Za-z]+/g, m => VOX_READ[m] || m);
 }
 // しゃべる言葉の部品の一覧（T の言葉から作る＝言葉を直したら作り直す）
@@ -1423,8 +1485,8 @@ function voxWanted() {
   if (LANG !== 'ja') return [];
   const keys = new Set(), sent = s => voxNorm(s).split(/(?<=[。！？])/).forEach(x => { if (x) keys.add(x); });
   [T.help, T.pausedSay, T.voiceOn, T.go, T.goSee, T.next, T.tutFirst, T.tutAligned, T.tutBack, T.tutRetry, T.tutDone, T.nextKeys, T.newRec, T.darker,
-    T.missR, T.missL, T.post, T.left30, T.out, T.lrIntro, T.lrOK, T.lrFlip, T.lrRetry, T.calIntro, T.earIntro, ...T.ear, T.earHit, T.earBetter, T.earAgain, T.dailyGo, T.dailyDone, T.endKeys, T.matchGo, ...Object.values(T.mt), T.left60, T.full, T.copied, T.touchSay, T.thumbSay, T.gyroSayOn, T.gyroSayNo, T.gyroOnSay, T.gyroOffSay, T.foulHead('expired'), T.foulHead('silent'),
-    ...Object.values(T.rt), ...Object.values(T.head), ...T.tut.slice(1), T.stars(0), T.stars(1), T.stars(2), T.stars(3),
+    T.missR, T.missL, T.post, T.left30, T.out, T.lrIntro, T.lrOK, T.lrFlip, T.lrRetry, T.calIntro, T.earIntro, ...T.ear, T.earHit, T.earBetter, T.earAgain, T.dailyGo, T.dailyDone, T.endKeys, T.matchGo, ...Object.values(T.mt), T.left60, T.full, T.copied, T.thumbSay, T.gyroSayOn, T.gyroSayNo, T.gyroOnSay, T.gyroOffSay, T.foulHead('expired'), T.foulHead('silent'),
+    ...Object.values(T.rt), ...Object.values(T.head), ...T.tut.slice(1), T.coach.callVoy, T.stars(0), T.stars(1), T.stars(2), T.stars(3),
     T.pk.youKickLong, T.pk.youKick, T.pk.youKeepLong, T.pk.youKeep, T.pk.again, T.pk.help, T.tutClock(T.tutBall, 12), T.tutClock(T.tutGoal, 12)].forEach(sent);
   const K = T.pk; [K.R, K.L, K.C, K.stay, '対', '目', 'に蹴った。', 'GKは', 'に来た。', 'あなたは', 'で、勝ち！', 'で、負け。', 'で、引き分け。', 'PK', '連勝！',
     ...Object.values(K.res).flat(), '合言葉は', '終わり。', 'ズレは平均', '15度以内は', '正解。', '左右テスト', '鈴は平均', 'ゴールは平均', '板は平均', '板まで', 'ぶつかったのは', '走って', '鈴を', '鳴らし', 'ボイを', '聞いた。', '目を閉じて'].forEach(k => keys.add(voxNorm(k)));
@@ -1432,7 +1494,7 @@ function voxWanted() {
   for (let n = 0; n <= 180; n++) keys.add(n + '度');
   for (let n = 0; n <= 700; n += 10) keys.add(n + 'センチ');
   const C = T.coach, P = T.pos;
-  ['ボール', 'ゴール', '相手のボール', '持ってる。', 'まっすぐ', 'ほぼ', '長押しで少し右', '長押しで少し左', 'ボールは', 'ゴールは', '→を', '←を', '押して',
+  ['ボール', 'ゴール', '相手のボール', '持ってる。', 'まっすぐ', 'ほぼ', 'けるを長押しで', 'ボールは', 'ゴールは', '右へ', '左へ', 'はじく。',
     '板は', '打て！', '取られ', 'タッチ', '中', '連続！', '相手の強さ', 'レベル', '真っ暗', '60秒以内は', C.there, C.callVoy, C.shootNow, T.taken, T.got, T.ballLeft,
     P.own, P.mid, P.att, P.left, P.center, P.right, T.straight, T.slR, T.slL, T.right, T.left, T.backR, T.backL].forEach(k => keys.add(voxNorm(k)));
   for (let n = 0; n <= 12; n++) keys.add(String(n));
@@ -1445,7 +1507,7 @@ function voxWanted() {
   for (let n = 1; n <= 12; n++) ['ボール、', 'ゴール、', '相手のボール、', 'ボールは', 'ゴールは', '板は'].forEach(p => keys.add(p + n + '時'));
   for (let a = 0; a <= 9; a++) for (let b = 0; b <= 9; b++) keys.add(a + '対' + b);
   for (let n = 1; n <= 8; n++) keys.add('相手の強さ' + n);
-  for (let n = 1; n <= 5; n++) { keys.add('レベル' + n); keys.add(n + '本目'); }
+  for (let n = 1; n <= 5; n++) { keys.add('見えかた' + n); keys.add(n + '本目'); }
   for (let n = 2; n <= 30; n++) keys.add(n + '本連続！');
   for (let n = 2; n <= 20; n++) keys.add('PK' + n + '連勝！');
   return [...keys].map(k => ({ k, s: voxSpoken(k) }));
@@ -1579,7 +1641,7 @@ function rip(x, y, kind, big) {
 const tally = () => { const r = W.results.filter(x => x.type !== 'tut'); return { k: r.filter(x => x.ok && x.time <= 60).length, m: r.length }; };
 // 1 本の終わり：声と画面で結果（星・連続・相手の強さ）。人が遊ぶときは Space で次・R でもう一度
 let BEST_STREAK = 0; try { BEST_STREAK = +(localStorage.getItem('voy_streak') || 0); } catch (e) {}
-let sayTimer = 0;
+let sayTimer = 0, DARKER = false;
 const LVRUN = { lv: 0, n: 0 };   // 同じ暗さで続けてゴールした数
 function resultSay(head) {
   const r = W.results[W.results.length - 1]; if (!r) return;
@@ -1587,8 +1649,8 @@ function resultSay(head) {
   if (W.mode === 'match') { matchSay(head); return; }
   if (W.mode === 'daily') { dailyEnd(head, r); return; }
   if (r.type === 'tut') {
-    if (r.ok) { setMsg('★ ' + T.tutDone); sayTimer = setTimeout(() => say(T.tutDone), 600); try { localStorage.setItem('voy_tut', '1'); } catch (e) {} }
-    else { setMsg(T.tutRetry); sayTimer = setTimeout(() => say(T.tutRetry), 600); }
+    if (r.ok) { setMsg(T.tutDone.replace(T.nextKeys, '').trim().replace(/([！!]) ?/, '$1\n')); sayTimer = setTimeout(() => say(T.tutDone), 600); try { localStorage.setItem('voy_tut', '1'); } catch (e) {} }
+    else { setMsg(head); sayTimer = setTimeout(() => say(T.tutRetry), 600); }
     return;
   }
   const tl = tally();
@@ -1600,7 +1662,8 @@ function resultSay(head) {
   const short = head + ' ' + T.stars(r.stars) + (rec ? ' ' + T.newRec : '') + (darker ? ' ' + T.darker : '') + (W.auto ? '' : ' ' + T.nextKeys);
   const detail = T.body(Math.round(r.time), r.touches, r.stolen) + (r.streak >= 2 ? ' ' + T.streak(r.streak) : '') +
     (r.type !== 'solo' ? ' ' + T.oppLv(r.oppLv) : '') + ' ' + T.tallyTxt(tl.k, tl.m);
-  setMsg((r.stars ? '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) : '☆☆☆') + '\n' + short + '\n' + detail);
+  DARKER = darker;
+  setMsg((r.stars ? '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) : '☆☆☆') + '\n' + head + (rec ? ' ' + T.newRec : '') + '\n' + detail);
   // 0.6 秒待ってから（直前の「ポスト！」などを消さない）
   sayTimer = setTimeout(() => { say(short); say(detail, true); }, 600);
 }
@@ -1668,7 +1731,8 @@ function handleEv(e) {
     case 'timeup': { if (A) SND.whistle(0.8); resultSay(T.head.timeup); if (BOT) console.log('bot timeup', W.results[W.results.length - 1]); break; }
     case 'start': {
       setMsg(''); if (A) SND.whistle(0.35);
-      const tt = (IS_TOUCH || THUMB) && e.n === 1 && !BOT ? ' ' + (THUMB ? T.thumbSay + ' ' + (gyroLive() ? T.gyroSayOn : T.gyroSayNo) : T.touchSay) : '';   // スマホの人には 1 本目に操作を声で
+      // お手本では 1 つずつ教える。お手本より先に ほかの遊びかたを始めた人にだけ、動かし方をまとめて言う（1 回だけ）
+      let tt = ''; if (e.type !== 'tut' && e.n === 1 && !BOT && !WATCH && needTut() && !SAID_HOW) { SAID_HOW = true; tt = ' ' + T.thumbSay; }
       if (W.mode === 'daily') { say(T.dailyGo + tt); break; }
       if (W.mode === 'match') { say((e.n === 1 ? T.matchGo + tt + ' ' : '') + T.mt[e.type]); break; }
       if (e.type === 'tut') { say((LV <= 2 ? T.goSee : T.go) + tt + ' ' + T.tutFirst + ' ' + tutText(1)); break; }
@@ -1691,7 +1755,7 @@ function makeWorld() {
   if (PLAYMODE === 'm3') return newWorld(Q.has('seed') ? SEED0 : (Date.now() % 1e9) >>> 0, { mode: 'match', auto: BOT });
   return newWorld(SEED0, { tut: needTut(), auto: BOT });
 }
-let END = null;
+let END = null, SAID_HOW = false;
 const starsTxt = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 function laterCard(ms) { const w = W; setTimeout(() => { if (W === w && MODE.m === 'play' && !BOT) showCard(); }, ms); }
 function matchSay(head) {
@@ -1722,7 +1786,7 @@ function dailyEnd(head, r) {
   const short = head + ' ' + T.stars(r.stars);
   const detail = T.body(Math.round(r.time), r.touches, r.stolen) + ' ' + T.recall(m, Math.min(99, r.touches), Math.min(99, W.heard), LV >= 5) + ' ' +
     (first ? (D.streak >= 2 && D.streak <= 60 ? T.days(D.streak) + ' ' : '') : T.dailyDone + ' ') + T.endKeys;
-  setMsg(starsTxt(r.stars) + '\n' + short + '\n' + detail);
+  setMsg(starsTxt(r.stars) + '\n' + head);
   sayTimer = setTimeout(() => { say(short); say(detail, true); }, 600);
   END = { kind: 'daily', day, ok: !!r.ok, time: r.time, stars: r.stars, dist: m, touches: r.touches, heard: W.heard, lv: LV, streak: D.streak || 0, first, path: W.path.slice(), ball: [W.B.x, W.B.y] };
   laterCard(2200);
@@ -1809,16 +1873,16 @@ addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'BUTTON' && (k === 'Space' || k === 'Enter')) return;   // ボタンの上の Space／Enter は そのボタン
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault();
   if (k === 'KeyN' && !e.repeat) { toggleVoice(); return; }
-  if (k === 'KeyG' && !e.repeat && THUMB) { gyroToggle(); return; }
+  if (k === 'KeyG' && !e.repeat) { gyroToggle(); return; }
   if (MODE.m === 'title' || MODE.m === 'pause') {
     if (MODE.m === 'title' && k === 'KeyO') { netHost(); return; }
     if (MODE.m === 'title' && k === 'KeyJ') { const ip = document.getElementById('netCode'); if (ip && ip.value.replace(/\D/g, '').length === 4) netJoin(); else if (ip) { ip.focus(); say(T.net.typeCode); } return; }
     if (k === 'KeyK') { startEar(); return; }
     if (k === 'KeyT' || k === 'KeyM') { PLAYMODE = k === 'KeyT' ? 'daily' : 'm3'; MODE.m = 'title'; startGame(); return; }
-    if (k === 'KeyP' || k === 'Digit3') { PLAYMODE = 'pk'; if (!Q.has('lv')) LV = 1; MODE.m = 'title'; startGame(); return; }
+    if (k === 'KeyP' || k === 'Digit3') { PLAYMODE = 'pk'; MODE.m = 'title'; startGame(); return; }
     else if (k === 'Digit1' || k === 'Numpad1') { PLAYMODE = 'match'; LV = 1; MODE.m = 'title'; startGame(); }
     else if (k === 'Digit5' || k === 'Numpad5') { PLAYMODE = 'match'; LV = 5; MODE.m = 'title'; startGame(); }
-    else if (k === 'Space' || k === 'Enter') { e.preventDefault(); if (MODE.m === 'title' && !Q.has('lv')) LV = 1; startGame(); }
+    else if (k === 'Space' || k === 'Enter') { e.preventDefault(); startGame(); }
     if (k === 'KeyH' && !e.repeat) say(T.help);
     return;
   }
@@ -1872,11 +1936,11 @@ addEventListener('keyup', e => {
 });
 function stopCharge() { kickDown = null; if (AC.chargeG) { const t = AC.ctx.currentTime; AC.chargeG.gain.cancelScheduledValues(t); AC.chargeG.gain.setValueAtTime(0, t); } }
 addEventListener('blur', () => { for (const k in KEY) KEY[k] = false; stopCharge(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const k in KEY) KEY[k] = false; stopCharge(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const k in KEY) KEY[k] = false; stopCharge(); if (MODE.m === 'play' && !BOT && !WATCH && !NET && W.state === 'play') pauseGame(); }   /* 電話・通知で離れたら止める */ });
 addEventListener('pointerdown', () => { audioInit(); });
-/* ---- スマホ：タッチをキーに直して流す（キーボードと同じ道を通す＝メニュー・PK・耳のけいこも そのまま動く） ----
-   左半分＝指を上へすべらせて進む（下へ＝下がる）・横へ 46px ごとに 30° 回る／右半分＝タップで蹴る・長押しで強く・上へすべらせてボイ！
-   上のはし（16%）＝左 Q（今どこ？）・右 E（ガイド）／3 本指＝止める。左右テストは左半分・右半分、PK の GK は左・まんなか・右の 3 つ */
+/* ---- スマホ：タッチをキーに直して流す（キーボードと同じ道を通す＝PK・耳のけいこも そのまま動く） ----
+   画面のどこでも＝親指のスティック（下の「親指」）。下のはし＝ボイ！・ける、上のはし＝今どこ？・止める・ゴールは？（#ui のボタン）／3 本指＝止める。
+   左右テストは左半分・右半分、PK の GK は左・まんなか・右の 3 つ。ボタンの上から指をすべらせたら、そのままスティックになる（さわり間違いを許す） */
 const TCH = {};
 function fireKey(type, code) { window.dispatchEvent(new KeyboardEvent(type, { code })); }
 function tapKey(code) { fireKey('keydown', code); fireKey('keyup', code); }
@@ -1884,38 +1948,73 @@ const touchLive = () => ['play', 'ear', 'lrtest', 'calib'].includes(MODE.m) && d
 const pkKeeping = () => MODE.m === 'play' && W.type === 'pk' && W.pk && W.pk.keeper === PKME && W.pk.phase !== 'over' && W.pk.phase !== 'between';
 function touchDrop(id) {
   const o = TCH[id]; if (!o) return;
-  if (o.z === 'S' || o.z === 'P') { thumbDrop(o); delete TCH[id]; return; } if (o.z === 'L' && o.fw) fireKey('keyup', o.fw > 0 ? 'KeyW' : 'KeyS'); if (o.z === 'R' && !o.dead) fireKey('keyup', 'Space'); delete TCH[id]; }
-function touchVoy(o) { o.dead = true; kickDown = null; stopCharge(); tapKey('KeyV'); }
+  if (o.el) o.el.classList.remove('on');
+  if (o.z === 'S' || o.z === 'P') thumbDrop(o);
+  else if (o.z === 'V') { if (!o.dead) tapKey('KeyV'); }
+  else if (o.z === 'R' && !o.dead) {
+    // PK は「長く押して離す」。ふれただけの弱い蹴りは無かったことに
+    if (W.type === 'pk' && MODE.m === 'play' && performance.now() - o.t0 < 150) { stopCharge(); if (AC.ctx) SND.blip(); } else fireKey('keyup', 'Space');
+  }
+  delete TCH[id];
+}
+function touchVoy(o) { o.dead = true; stopCharge(); tapKey('KeyV'); thBuzz(30); }
+const TH_CONV = 24;   // ボタンの上から これだけすべらせたら（はじめの 0.25 秒）スティックに
+let aimQ = 0;         // 「ける」を押したまま横へずらした分の ねらい（ラジアン）
+const AIM_PX = 0.25 * Math.PI / 180;   // 1px ＝ 0.25°
+function kickStart(t, el, conv) {
+  TCH[t.identifier] = { z: 'R', sx: t.clientX, sy: t.clientY, x: t.clientX, t0: performance.now(), dead: false, el, conv };
+  if (el) el.classList.add('on'); fireKey('keydown', 'Space');
+}
 addEventListener('touchstart', e => {
   if (!touchLive()) return;
   e.preventDefault(); audioInit();
   const WW = innerWidth, HH = innerHeight;
-  if (e.touches.length >= 3) { for (const id in TCH) { TCH[id].dead = true; touchDrop(id); } kickDown = null; stopCharge(); tapKey('Escape'); return; }
+  if (e.touches.length >= 3) { for (const id in TCH) { TCH[id].dead = true; TCH[id].pair = true; touchDrop(id); } stopCharge(); tapKey('Escape'); return; }
   for (const t of e.changedTouches) {
-    const x = t.clientX, y = t.clientY;
+    const x = t.clientX, y = t.clientY, el = t.target && t.target.closest ? t.target.closest('#ui button') : null, u = el ? el.dataset.u : '';
+    if (el) touchKeep(t.target);
+    if (u && u !== 'kick' && u !== 'voy') { uiDo(u); if (!touchLive()) return; continue; }
     if (MODE.m === 'lrtest') { tapKey(x < WW / 2 ? 'ArrowLeft' : 'ArrowRight'); continue; }
     if (pkKeeping()) { tapKey(x < WW / 3 ? 'ArrowLeft' : x > WW * 2 / 3 ? 'ArrowRight' : 'Space'); continue; }
-    if (MODE.m === 'play' && W.state === 'play' && W.type !== 'pk' && y < HH * 0.16) { tapKey(x < WW / 2 ? 'KeyQ' : 'KeyE'); continue; }
-    if (THUMB) { thumbStart(t); continue; }
-    if (x < WW / 2) TCH[t.identifier] = { z: 'L', sx: x, sy: y, n: 0, fw: 0 };
-    else if (Object.values(TCH).some(o => o.z === 'R' && !o.dead)) { for (const o of Object.values(TCH)) if (o.z === 'R' && !o.dead) touchVoy(o); TCH[t.identifier] = { z: 'R', sy: y, dead: true }; }   // 右に 2 本指＝ボイ！
-    else { TCH[t.identifier] = { z: 'R', sy: y, dead: false }; fireKey('keydown', 'Space'); }
+    if (MODE.m === 'play' && W.state === 'play' && W.type !== 'pk' && !el && y < HH * 0.1) { uiDo(x < WW / 2 ? 'where' : 'guide'); continue; }   // ボタンの すきま
+    if (u === 'kick') { kickStart(t, el, !thStick()); continue; }
+    if (u === 'voy') {
+      const o = TCH[t.identifier] = { z: 'V', dead: false, sx: x, sy: y, x, t0: performance.now(), el, conv: !thStick() }; el.classList.add('on');
+      const go = () => { if (!o.dead && TCH[t.identifier] === o) { o.dead = true; o.conv = false; tapKey('KeyV'); thBuzz(30); } };
+      if (o.conv) setTimeout(go, 130); else go();   // 歩きながら＝すぐ叫ぶ。1 本目の指は、すべらせる（歩く）のか見てから
+      continue;
+    }
+    if (W.type === 'pk' && MODE.m === 'play' && W.pk.phase === 'aim' && !thStick()) { kickStart(t, null, true); continue; }   // PK は画面のどこでも長押しで蹴れる
+    thumbStart(t);
   }
 }, { passive: false });
-addEventListener('touchmove', e => {
+const touchMoveH = e => {
   if (!touchLive()) return;
   e.preventDefault();
   for (const t of e.changedTouches) {
     const o = TCH[t.identifier]; if (!o) continue;
     if (o.z === 'S') { thumbMove(o, t); continue; }
-    if (o.z === 'L') {
-      const want = Math.trunc((t.clientX - o.sx) / 46), dy = o.sy - t.clientY, fw = dy > 34 ? 1 : dy < -34 ? -1 : 0;
-      while (o.n < want) { tapKey('ArrowRight'); o.n++; } while (o.n > want) { tapKey('ArrowLeft'); o.n--; }
-      if (fw !== o.fw) { if (o.fw) fireKey('keyup', o.fw > 0 ? 'KeyW' : 'KeyS'); if (fw) fireKey('keydown', fw > 0 ? 'KeyW' : 'KeyS'); o.fw = fw; }
-    } else if (!o.dead && o.sy - t.clientY > 60) touchVoy(o);   // 右半分を上へすべらせる＝ボイ！
+    if (o.z !== 'R' && o.z !== 'V') continue;
+    if (o.conv && performance.now() - o.t0 < 250 && Math.hypot(t.clientX - o.sx, t.clientY - o.sy) > TH_CONV && !thStick()) {   // すべらせた＝歩きたい・向きたい
+      if (o.el) o.el.classList.remove('on'); if (o.z === 'R') stopCharge();
+      o.dead = true; thumbStart({ identifier: t.identifier, clientX: o.sx, clientY: o.sy });
+      const n = TCH[t.identifier]; n.t0 = o.t0; thumbMove(n, t); continue;
+    }
+    if (o.z === 'R' && !o.dead) {
+      if (W.type !== 'pk' && performance.now() - o.t0 > 150) aimQ += (t.clientX - o.x) * AIM_PX;
+      o.x = t.clientX;
+      if (!o.el && W.type !== 'pk' && o.sy - t.clientY > 60) touchVoy(o);   // もう 1 本の指を上へすべらせる＝ボイ！
+    }
   }
-}, { passive: false });
-/* ---- 親指モード（?thumb）：電車でも座ったまま・画面を見ないで（2026-11-18 横歩き＋ひねって向く） ----
+};
+addEventListener('touchmove', touchMoveH, { passive: false });
+// ボタンに指を置いたまま 場面が変わると、ボタンは作り直されて消える。消えたものに届く指の動きは window まで上がってこない → 直に受け取る（指が残って歩きっぱなしになるのを防ぐ）
+function touchKeep(tg) {
+  if (tg.__keep) return; tg.__keep = true;
+  tg.addEventListener('touchmove', e => { if (!tg.isConnected) touchMoveH(e); }, { passive: false });
+  for (const n of ['touchend', 'touchcancel']) tg.addEventListener(n, e => { if (!tg.isConnected) touchEnd(e); });
+}
+/* ---- 親指：電車でも座ったまま・画面を見ないで（2026-11-18 横歩き＋ひねって向く） ----
    親指＝歩く：置いた所が真ん中。上へ 28px＝進む（下へ 44px＝下がる）、横へ 24px＝正面を向いたまま横歩き、斜め＝斜めへ。離す＝止まって聞く。
    スマホをひねる＝向く：親指を置いている間だけ、画面に垂直な軸の回転（ジャイロの角速度）を足していき、約 20° でカチ＝30° 回る。
      置いた瞬間が 0°・離したら止める＝電車の揺れやカーブで勝手に回らない。倒す動きは使わない。反対へ戻すときは 10° の遊び。
@@ -1925,11 +2024,11 @@ const TH_SIDE = 24, TH_FW = 28, TH_BACK = 44, TH_FLICK_MS = 260, TH_FLICK_PX = 3
 const GYR = { want: true, seen: false, denied: false, acc: 0, lastDir: 0, f: 0, lastT: 0, sign: Q.has('gyroflip') ? 1 : -1 };
 try { GYR.want = localStorage.getItem('voy_gyro') !== '0'; } catch (e) {}
 const GY_STEP = 20, GY_BACK = 10, GY_NOISE = 4;   // 20° でカチ・反対へは +10° の遊び・毎秒 4° より小さい揺れは拾わない
-const gyroLive = () => THUMB && GYR.want && GYR.seen && !GYR.denied;
+const gyroLive = () => GYR.want && GYR.seen && !GYR.denied;
 function thBuzz(ms) { if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
 const thStick = () => Object.values(TCH).find(o => o.z === 'S');
 function gyroAsk() {   // iPhone は タップの中で許可を頼む（最初の「始める」のタップ）
-  if (!THUMB || !GYR.want) return;
+  if (!GYR.want) return;
   try {
     const DM = window.DeviceMotionEvent;
     if (DM && typeof DM.requestPermission === 'function') DM.requestPermission().then(r => { GYR.denied = r !== 'granted'; }).catch(() => { GYR.denied = true; });
@@ -1939,7 +2038,7 @@ function gyroRate(rate, now) {   // rate＝画面に垂直な軸のまわりの�
   GYR.seen = true;
   const dt = Math.min(0.1, Math.max(0, (now - GYR.lastT) / 1000)); GYR.lastT = now;
   const st = thStick();
-  if (!THUMB || !GYR.want || GYR.denied || !st || st.pair || MODE.m !== 'play') { GYR.acc = 0; GYR.lastDir = 0; GYR.f = 0; return; }
+  if (!GYR.want || GYR.denied || !st || st.pair || !(MODE.m === 'play' || (MODE.m === 'ear' && EAR && EAR.d < 2))) { GYR.acc = 0; GYR.lastDir = 0; GYR.f = 0; return; }
   GYR.f = GYR.f * 0.6 + rate * 0.4;                      // 細かい揺れをならす
   if (Math.abs(GYR.f) < GY_NOISE) return;
   GYR.acc += GYR.sign * GYR.f * dt;                       // 右へひねる＝＋
@@ -1954,7 +2053,7 @@ addEventListener('devicemotion', e => { const r = e.rotationRate; if (r && r.alp
 function gyroToggle() {
   GYR.want = !GYR.want; try { localStorage.setItem('voy_gyro', GYR.want ? '1' : '0'); } catch (e) {}
   if (GYR.want) gyroAsk();
-  const b = document.getElementById('btnGyro'); if (b) b.textContent = T.gyroBtn(GYR.want);
+  syncSet();
   say(GYR.want ? (GYR.seen && !GYR.denied ? T.gyroOnSay : T.gyroOnSay + ' ' + T.gyroSayNo) : T.gyroOffSay);
 }
 function thumbStart(t) {
@@ -1962,7 +2061,7 @@ function thumbStart(t) {
   const stick = thStick();
   if (!stick) { TCH[t.identifier] = { z: 'S', sx: x, sy: y, x, y, fw: 0, t0: now, moved: false, pair: false }; GYR.acc = 0; GYR.lastDir = 0; GYR.f = 0; GYR.lastT = now; return; }
   if (now - stick.t0 < 150 && !stick.moved) { stick.pair = true; TCH[t.identifier] = { z: 'P', t0: now }; return; }   // 2 本同時＝ボイ！のかまえ
-  TCH[t.identifier] = { z: 'R', sy: y, dead: false }; fireKey('keydown', 'Space');   // もう 1 本の指＝蹴る（トン＝ちょん・長押し＝強く）
+  kickStart(t, null, false);   // もう 1 本の指＝蹴る（トン＝ちょん・長押し＝強く）
 }
 function thumbMove(o, t) {
   const dx = t.clientX - o.sx, dy = t.clientY - o.sy; o.x = t.clientX; o.y = t.clientY;
@@ -1979,7 +2078,7 @@ function thumbStrafe() {   // 毎コマ：親指の横のずれ＝横歩き（-1
   const o = thStick(); if (!o || o.pair) return 0;
   const dx = o.x - o.sx;
   if (Math.abs(dx) < TH_SIDE) return 0;
-  if (!gyroLive() && performance.now() - o.t0 < TH_HOLD_MS) return 0;
+  if (performance.now() - o.t0 < (gyroLive() ? 120 : TH_HOLD_MS)) return 0;   // はじき（向く）と見分けるまで少し待つ
   return Math.sign(dx);
 }
 function thumbDrop(o) {
@@ -1991,12 +2090,33 @@ function thumbDrop(o) {
   }
   if (o.fw) fireKey('keyup', o.fw > 0 ? 'KeyW' : 'KeyS');
   const dx = o.x - o.sx, dy = o.y - o.sy;
-  if (!gyroLive() && !o.pair && !o.voyed && now - o.t0 < TH_FLICK_MS && Math.abs(dx) > TH_FLICK_PX && Math.abs(dx) > Math.abs(dy) * 1.3) {   // 横へサッとはじく＝カチ 30°
+  if (!o.pair && !o.voyed && now - o.t0 < TH_FLICK_MS && Math.abs(dx) > TH_FLICK_PX && Math.abs(dx) > Math.abs(dy) * 1.3) {   // 横へサッとはじく＝カチ 30°
     tapKey(dx > 0 ? 'ArrowRight' : 'ArrowLeft'); thBuzz(12); return;
   }
   if (!o.moved && !o.pair && !o.voyed && now - o.t0 < 250) tapKey('Space');   // トン＝ちょん
 }
+function drawHint() {   // お手本（見えるレベル）：指の動きを お手本の指で見せる
+  if (W.type !== 'tut' || W.state !== 'play' || LV > 3 || MODE.m !== 'play' || thStick() || BOT || WATCH) return;
+  const s = W.tutStage; if (!s || s > 5) return;
+  const t = performance.now() / 1600 % 1, cx = CW / 2, cy = CH - UIB - Math.min(140, CH * 0.2), k = Math.min(1, t * 2.2), a = t < 0.8 ? 1 : (1 - t) / 0.2;
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (s < 5) {
+    const turn = s === 1 || s === 4, ang = s === 1 ? relBall(W).ang : angDiff(Math.atan2(GY - W.P.y, PL - W.P.x), W.P.a), dir = ang >= 0 ? 1 : -1;
+    const x0 = turn ? -dir * 55 : 0, y0 = turn ? 0 : 34, dx = turn ? dir * (110 * k - 55) : 0, dy = turn ? 0 : 34 - 84 * k;
+    g.strokeStyle = `rgba(242,193,78,${0.75 * a})`; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx + x0, cy + y0); g.lineTo(cx + dx, cy + dy); g.stroke();
+    g.fillStyle = `rgba(255,255,255,${0.9 * a})`; g.beginPath(); g.arc(cx + dx, cy + dy, 24, 0, Math.PI * 2); g.fill();
+  }
+  g.font = '700 20px system-ui,sans-serif'; const tx = T.hint[s], w = g.measureText(tx).width, ty = CH - UIB - 34;
+  g.fillStyle = 'rgba(8,20,18,.82)'; g.fillRect(cx - w / 2 - 14, ty - 19, w + 28, 38); g.fillStyle = '#fff'; g.fillText(tx, cx, ty);
+  g.restore();
+}
+function drawAim() {   // 「ける」を押している間：正面の印（見えるレベルだけ）
+  if (kickDown == null || LV > 3 || W.type === 'pk' || W.state !== 'play' || MODE.m !== 'play' || performance.now() - kickDown < 150) return;
+  const y = CH * 0.42; g.save(); g.strokeStyle = 'rgba(242,193,78,.95)'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(CW / 2, y - 34); g.lineTo(CW / 2, y - 12); g.moveTo(CW / 2, y + 12); g.lineTo(CW / 2, y + 34); g.stroke(); g.restore();
+}
 function drawThumb() {   // 見える人のために：置いた所の輪と、指の位置（横＝横歩きの矢印）
+  drawHint(); drawAim();
   const o = thStick(); if (!o) return;
   const st = thumbStrafe();
   g.save();
@@ -2015,7 +2135,7 @@ const touchEnd = e => { for (const t of e.changedTouches) touchDrop(t.identifier
 addEventListener('touchend', touchEnd); addEventListener('touchcancel', touchEnd);
 
 function toggleVoice() {
-  VOICE = !VOICE; try { localStorage.setItem('voy_voice', VOICE ? '1' : '0'); } catch (e) {}
+  VOICE = !VOICE; syncSet(); try { localStorage.setItem('voy_voice', VOICE ? '1' : '0'); } catch (e) {}
   if (VOICE) say(T.voiceOn); else { stopSpeech(); live(T.voiceOff); }
 }
 const KEYT = {}, TURN_KEYS = { KeyA: -1, ArrowLeft: -1, KeyD: 1, ArrowRight: 1 };
@@ -2024,14 +2144,15 @@ const heldLong = k => KEY[k] && performance.now() - (KEYT[k] || 0) > 250;   // 0
 function keyInput() {
   const up = KEY.KeyW || KEY.ArrowUp, dn = KEY.KeyS || KEY.ArrowDown;
   const lf = heldLong('KeyA') || heldLong('ArrowLeft'), rt = heldLong('KeyD') || heldLong('ArrowRight');
-  const sf = clamp((THUMB ? thumbStrafe() : 0) + (KEY.KeyC ? 1 : 0) - (KEY.KeyZ ? 1 : 0), -1, 1);   // 横歩き：親指の横・パソコンは Z／C
+  const sf = clamp(thumbStrafe() + (KEY.KeyC ? 1 : 0) - (KEY.KeyZ ? 1 : 0), -1, 1);   // 横歩き：親指の横・パソコンは Z／C
   const inp = { fwd: (up ? 1 : 0) - (dn ? 1 : 0), strafe: sf, turn: (rt ? 1 : 0) - (lf ? 1 : 0), snap: clamp(snapQ, -6, 6), dash: !!(KEY.ShiftLeft || KEY.ShiftRight), kick: kickQ, ask: askQ, voy: voyQ };
+  if (aimQ) { const lim = TURN * DT, a = clamp(aimQ, -lim, lim); if (!inp.turn && !inp.snap) inp.turn = a / lim; aimQ = kickDown != null ? aimQ - a : 0; }   // 「ける」を押したまま横へ＝ねらい
   kickQ = null; askQ = false; voyQ = false; snapQ = 0; return inp;
 }
 
 /* ====================== 左右テスト ====================== */
 let LR = null;
-function lrStart(n, auto) { LR = { n, i: 0, ok: 0, side: 0, wait: false, auto, res: [] }; MODE.m = 'lrtest'; setMsg(T.lrMsg); say(T.lrIntro); setTimeout(lrNext, LANG === 'ja' ? 4200 : 3600); }
+function lrStart(n, auto, back) { LR = { n, i: 0, ok: 0, side: 0, wait: false, auto, res: [], back }; MODE.m = 'lrtest'; setMsg(T.lrMsg); say(T.lrIntro); setTimeout(lrNext, LANG === 'ja' ? 4200 : 3600); }
 function lrNext() {
   if (!LR || MODE.m !== 'lrtest') return;
   LR.side = Math.random() < 0.5 ? -1 : 1; LR.wait = true;
@@ -2041,7 +2162,7 @@ function lrNext() {
   }
 }
 function lrKey(k) {
-  if (k === 'Enter' || k === 'Escape') { LR = null; setMsg(''); beginPlay(); return; }
+  if (k === 'Enter' || k === 'Escape') { const b = LR && LR.back; LR = null; setMsg(''); stopSpeech(); if (b) toTitle(); else beginPlay(); return; }
   if (!LR || !LR.wait) return;
   if (k !== 'ArrowLeft' && k !== 'ArrowRight' && k !== 'KeyA' && k !== 'KeyD') return;
   const ans = (k === 'ArrowLeft' || k === 'KeyA') ? -1 : 1, good = ans === LR.side;
@@ -2051,10 +2172,11 @@ function lrKey(k) {
   const n = LR.n, ok = LR.ok, auto = LR.auto; console.table(LR.res); console.log('lrtest', { correct: ok, of: n });
   try { localStorage.setItem('voy_lr', JSON.stringify({ ok, n, flip: FLIP, at: new Date().toISOString() })); } catch (e) {}
   if (!auto) { say(T.lrDone(ok, n)); LR = null; setMsg(''); MODE.m = 'play'; return; }
-  if (ok >= Math.ceil(n * 0.75)) { say(T.lrOK); LR = null; setMsg(''); setTimeout(beginPlay, 1300); }
-  else if (ok <= Math.floor(n * 0.25)) { FLIP = !FLIP; try { localStorage.setItem('voy_flip', FLIP ? '1' : '0'); } catch (e) {} say(T.lrFlip); LR = null; setMsg(''); setTimeout(beginPlay, 3500); }
+  const go = LR.back ? toTitle : beginPlay;
+  if (ok >= Math.ceil(n * 0.75)) { say(T.lrOK); LR = null; setMsg(''); setTimeout(go, 1300); }
+  else if (ok <= Math.floor(n * 0.25)) { FLIP = !FLIP; try { localStorage.setItem('voy_flip', FLIP ? '1' : '0'); } catch (e) {} say(T.lrFlip); LR = null; setMsg(''); setTimeout(go, 3500); }
   else if (!LR.retried) { LR.retried = true; LR.i = 0; LR.ok = 0; LR.res = []; say(T.lrRetry); setTimeout(lrNext, 1600); }
-  else { LR = null; setMsg(''); beginPlay(); }
+  else { LR = null; setMsg(''); go(); }
 }
 window.lrtest = function (n = 10) { audioInit(); hideMenu(); lrStart(n, false); return 'lrtest start'; };
 
@@ -2191,7 +2313,7 @@ function earDone(lastTxt) {
   console.log('ear', r, E.res); window.lastEar = { r, res: E.res };
   E.next = 'over'; E.d = 3;
   earSay([lastTxt, T.earDone(r), tail, T.earAgain].filter(Boolean).join(' '), 1.5);
-  setMsg(T.earTitle + '\n' + T.earSum(r) + (tail ? '\n' + tail : '') + '\n' + T.earKeys);
+  setMsg(T.earTitle + '\n' + T.earSum(r) + (tail ? '\n' + tail : ''));
 }
 function earKey(k) {
   const E = EAR; if (!E) return;
@@ -2210,7 +2332,8 @@ function earQuit() {
 /* ====================== 始める・止める ====================== */
 let PLAYMODE = Q.has('pk') ? 'pk' : Q.has('m3') ? 'm3' : Q.has('daily') ? 'daily' : 'match';   // 'match'＝ふつう・'pk'＝PK たいけつ・'daily'＝きょうの1本・'m3'＝3分マッチ
 let W = PLAYMODE === 'pk' ? newPK(SEED0, { auto: BOT }) : (PLAYMODE === 'm3' || PLAYMODE === 'daily') ? makeWorld() : newWorld(SEED0, { auto: BOT });
-let LR_DONE = false;   // 左右テストは 1 回だけ（モードを替えても くり返さない）
+// 左右テストは はじめの 1 回だけ（前に「よし」だった人には出さない。設定からいつでもできる）
+let LR_DONE = false; try { const r = JSON.parse(localStorage.getItem('voy_lr') || 'null'); LR_DONE = !!(r && r.n && r.ok >= Math.ceil(r.n * 0.75) && !FLIP && !r.flip); } catch (e) {}
 function hideMenu() { document.getElementById('menu').style.display = 'none'; }
 function startGame() {
   gyroAsk(); audioInit(); hideMenu(); try { cv.focus(); } catch (e) {}
@@ -2219,42 +2342,122 @@ function startGame() {
 }
 function needTut() { if (BOT || TYPE_FIX || !OPP_ON) return false; if (Q.has('tut')) return true; try { return localStorage.getItem('voy_tut') !== '1'; } catch (e) { return true; } }
 function beginPlay() { hideCard(); END = null; if (PLAYMODE === 'pk') { beginPK(); return; } W = makeWorld(); MODE.m = 'play'; setMsg(''); }
-function pauseGame() { stopCharge(); MODE.m = 'pause'; buildMenu(T.paused); document.getElementById('menu').style.display = 'flex'; say(T.pausedSay); }
+function pauseGame() { stopCharge(); MODE.m = 'pause'; buildMenu(true); document.getElementById('menu').style.display = 'flex'; say(T.pausedSay); }
 function setMsg(s) { document.getElementById('msg').textContent = s; }
-function buildMenu(head) {
-  const c = document.getElementById('menuCard');
-  c.innerHTML = `<p class="ear">${T.earTop}</p><h1>${LANG === 'ja' ? 'ボイ！' : 'Voy!'}</h1><p class="sub">${head ? head + ' — ' : ''}${T.sub}</p>` +
-    `<div class="modes"><button id="btnSee">${T.btnSee}</button><button id="btnBlind">${T.btnBlind}</button><button id="btnPK">${T.pk.btn}</button><button id="btnDaily">${T.dailyBtn}</button><button id="btnM3">${T.m3Btn}</button><button id="btnEar">${T.earBtn}</button></div>` +
-    (() => { const D = loadDaily(), day = DAYKEY(), done = D.last === day, live = done || D.last === prevDay(day); return done || (live && D.streak >= 1) ? `<p class="see">${T.dailyMenu(done, D.r, live ? D.streak : 0)}</p>` : ''; })() +
-    (THUMB ? `<div class="net"><button id="btnGyro">${T.gyroBtn(GYR.want)}</button></div><p class="see">${T.thumbNote}</p>` : IS_TOUCH ? `<p class="see">${T.touchNote}</p>` : '') +
-    (() => { const h = earHist(), r = h[h.length - 1]; return r ? `<p class="see">${T.earLast}${T.earSum(r)}</p>` : ''; })() +
-    (head ? '' : `<p class="see">${T.btnHint}</p>` +
-      `<div class="net"><button id="btnHost">${T.net.host}</button><input id="netCode" inputmode="numeric" maxlength="4" placeholder="${T.net.ph}" aria-label="${T.net.ph}"><button id="btnJoin">${T.net.join}</button></div><p id="netMsg" class="see" aria-live="polite"></p>`) +
-    `<p class="see">${T.seeNote}</p>` +
-    T.lead.map(s => `<p>${s}</p>`).join('') +
-    `<table>${T.keys.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>` +
-    (head ? `<button id="startBtn">${T.resume}</button>` : '') +
-    `<p class="small">${T.voy}<br>${T.small}<br><a href="${T.aboutUrl}" target="_blank" rel="noopener">${T.about}</a> ・ ${T.credit}</p>`;
-  const bs = document.getElementById('startBtn'); if (bs) bs.onclick = startGame;
-  const b1 = document.getElementById('btnSee'), b5 = document.getElementById('btnBlind');
-  // 止めたメニューからも 別のモードへ（そのときは新しく始める）
-  if (b1) b1.onclick = () => { PLAYMODE = 'match'; LV = 1; MODE.m = 'title'; startGame(); };
-  if (b5) b5.onclick = () => { PLAYMODE = 'match'; LV = 5; MODE.m = 'title'; startGame(); };
-  const bp = document.getElementById('btnPK'); if (bp) bp.onclick = () => { PLAYMODE = 'pk'; MODE.m = 'title'; startGame(); };
-  const be = document.getElementById('btnEar'); if (be) be.onclick = startEar;
-  const bd = document.getElementById('btnDaily'), bm = document.getElementById('btnM3');
-  if (bd) bd.onclick = () => { PLAYMODE = 'daily'; MODE.m = 'title'; startGame(); };
-  if (bm) bm.onclick = () => { PLAYMODE = 'm3'; MODE.m = 'title'; startGame(); };
-  const bh = document.getElementById('btnHost'), bj = document.getElementById('btnJoin');
-  if (bh) bh.onclick = netHost; if (bj) bj.onclick = netJoin;
-  const bg = document.getElementById('btnGyro'); if (bg) bg.onclick = gyroToggle;
+const el$ = id => document.getElementById(id);
+function setLV(n) { LV = clamp(n, 1, 5); try { localStorage.setItem('voy_lv', String(LV)); } catch (e) {} }
+// 操作の絵：白い丸＝指、黄色＝動き
+function howIcon(k) {
+  const f = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="#eef3ea"/>`, p = d => `<path d="${d}" fill="none" stroke="#f2c14e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const btn = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="13" rx="4" fill="#f2c14e"/>`, off = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="13" rx="4" fill="none" stroke="#5d7a70" stroke-width="1.5"/>`;
+  const I = { up: p('M26 30V10M19 17l7-7 7 7') + f(26, 38), flick: p('M20 26h24M37 19l7 7-7 7') + f(12, 26), side: p('M16 26H7M13 20l-6 6 6 6M36 26h9M39 20l6 6-6 6') + f(26, 26),
+    off: p('M16 41h20') + `<circle cx="26" cy="20" r="7" fill="none" stroke="#eef3ea" stroke-width="2.5" stroke-dasharray="4 4"/>`, tap: f(26, 26) + `<circle cx="26" cy="26" r="14" fill="none" stroke="#f2c14e" stroke-width="3"/>`,
+    kick: off(6, 34, 18) + btn(28, 34, 18), voy: btn(6, 34, 18) + off(28, 34, 18), top: btn(5, 6, 16) + btn(31, 6, 16) };
+  return `<svg viewBox="0 0 52 52" aria-hidden="true">${I[k] || ''}</svg>`;
+}
+const lvHTML = () => `<h2 id="lvT">${T.lvTitle}</h2><div class="lv" role="group" aria-labelledby="lvT">${[1, 2, 3, 4, 5].map(n => `<button data-lv="${n}" aria-pressed="${n === LV}"><b>${n}</b>${T.lvShort[n]}</button>`).join('')}</div><p class="lvd" id="lvD">${T.lvDesc[LV]}</p>`;
+const howHTML = () => `<details id="dHow"><summary>${T.howTitle}</summary><div class="in"><div class="how">${T.how.map(([k, a, b]) => howIcon(k) + `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div><p>${T.howTwist}</p><button class="b2 w" id="btnHear">🔊 ${T.hearHow}</button></div></details>`;
+const setRow = (id, name, sub) => `<button class="set" id="${id}"><span>${name}${sub ? `<small>${sub}</small>` : ''}</span><i></i></button>`;
+const setHTML = lr => `<details id="dSet"><summary>${T.setTitle}</summary><div class="in">${setRow('btnGyro', T.setGyro)}${setRow('btnVoice', T.setVoice, T.setVoiceSub)}${lr ? `<button class="b2 w" id="btnLR" style="margin-top:10px">${T.setLR}</button>` : ''}</div></details>`;
+function syncSet() {
+  for (const [id, on] of [['btnGyro', GYR.want], ['btnVoice', VOICE]]) { const b = el$(id); if (b) { b.setAttribute('aria-pressed', on); b.querySelector('i').textContent = on ? T.on : T.off; } }
+}
+const goLabel = () => LV === 1 ? T.btnSee : LV === 5 ? T.btnBlind : T.btnGo;
+function startMode(m) { PLAYMODE = m; MODE.m = 'title'; startGame(); }
+function buildMenu(paused) {
+  const c = el$('menuCard'), on = (id, f) => { const b = el$(id); if (b) b.onclick = f; };
+  if (paused) {   // 止めた画面：「つづける」を一番上に
+    c.innerHTML = `<p class="pauseT">${T.paused}</p><button class="go" id="startBtn">${T.resume}</button>${lvHTML()}` +
+      (special(W) ? '' : `<button class="b2 w" id="btnRedo">${T.ui.redo}</button>`) + `<button class="b2 w" id="btnTitle" style="margin-bottom:18px">${T.cMenu}</button>` + howHTML() + setHTML(false);
+    on('startBtn', startGame); on('btnTitle', toTitle); on('btnRedo', () => { startGame(); tapKey('KeyR'); });
+  } else {
+    const D = loadDaily(), day = DAYKEY(), done = D.last === day, live = done || D.last === prevDay(day), h = earHist(), r = h[h.length - 1];
+    const m = (id, t, sub) => `<button id="${id}">${t}<small>${sub}</small></button>`;
+    c.innerHTML = `<div class="hero"><svg viewBox="0 0 290 290" aria-hidden="true">${[26, 58, 94, 134].map(q => `<circle class="r" cx="145" cy="145" r="${q}" opacity=".3"/>`).join('')}<circle cx="145" cy="145" r="9" fill="#f2c14e"/></svg>` +
+      `<h1>${LANG === 'ja' ? 'ボイ！' : 'Voy!'}</h1><p class="sub">${T.sub}</p><p class="ear">${T.earTop}</p></div>` +
+      (IS_TOUCH ? '' : `<p class="pc">${T.pcNote}</p>`) + lvHTML() + `<button class="go" id="btnGo">${goLabel()}</button>` +
+      `<h2>${T.otherGames}</h2><div class="modes">` + m('btnDaily', T.dailyBtn, done || (live && D.streak >= 1) ? T.dailyMenu(done, D.r, live ? D.streak : 0).replace(/^📅 /, '') : T.dailySub) +
+      m('btnM3', T.m3Btn, T.m3Sub) + m('btnPK', T.pk.btn, T.pkSub) + m('btnEar', T.earBtn, T.earSub) + `</div>` + howHTML() +
+      `<details id="dNet"><summary>${T.net.title}</summary><div class="in"><p>${T.net.lead}</p><button class="b2 w" id="btnHost">${T.net.host}</button><div class="net"><input id="netCode" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="${T.net.ph}" aria-label="${T.net.ph}"><button class="b2" id="btnJoin">${T.net.join}</button></div><p id="netMsg" aria-live="polite"></p></div></details>` +
+      setHTML(true) +
+      `<details><summary>${T.aboutTitle}</summary><div class="in">${T.lead.map(x => `<p>${x}</p>`).join('')}<p>${T.voy}</p>` + (r ? `<p>${T.earLast}${T.earSum(r)}</p>` : '') +
+      `<p class="small">${T.small}<br><a href="${T.aboutUrl}" target="_blank" rel="noopener">${T.about}</a><br>${T.credit}</p></div></details>`;
+    on('btnGo', () => startMode('match')); on('btnPK', () => startMode('pk')); on('btnDaily', () => startMode('daily')); on('btnM3', () => startMode('m3')); on('btnEar', startEar);
+    on('btnHost', netHost); on('btnJoin', netJoin); on('btnLR', () => { audioInit(); hideMenu(); lrStart(4, true, true); });
+  }
+  c.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => {
+    setLV(+b.dataset.lv); c.querySelectorAll('[data-lv]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    el$('lvD').textContent = T.lvDesc[LV]; const go = el$('btnGo'); if (go) go.textContent = goLabel();
+  });
+  on('btnGyro', gyroToggle); on('btnVoice', toggleVoice); on('btnHear', () => { audioInit(); if (isSpeaking()) stopSpeech(); else say(W.type === 'pk' && paused ? T.pk.help : T.help); });
+  syncSet(); el$('menu').scrollTop = 0;
 }
 buildMenu();
+
+/* ---- 遊んでいる間のボタン（#ui）。場面が変わったときだけ作り直す ---- */
+let UIK = null, UIB = 0, UIT = 0;   // UIB・UIT＝下・上のボタンが使っている高さ（絵をよける）
+function uiState() {
+  if (BOT || WATCH || (W && W.auto) || el$('card').style.display === 'flex') return '';
+  const m = MODE.m;
+  if (m === 'lrtest') return 'lr';
+  if (m === 'ear' && EAR) return EAR.d >= 3 ? (EAR.phase === 'over' || performance.now() / 1000 - EAR.saidT > 1.5 ? 'earover' : 'quit') : EAR.phase === 'run' ? (EAR.d < 2 ? 'earturn' : 'earwalk') : 'quit';
+  if (m !== 'play') return '';
+  if (W.type === 'pk') { const k = W.pk; if (k.phase === 'over') return W.t - W.endAt > 1 ? 'pkover' : 'idle'; return pkKeeping() ? 'keep' : k.phase === 'aim' && k.kicker === PKME ? 'pkkick' : 'idle'; }
+  if (W.state === 'play') return 'play';
+  if (special(W) || W.t - W.endAt <= 1) return 'idle';
+  const r = W.results[W.results.length - 1];
+  return W.type === 'tut' && !(r && r.ok) ? 'endtut' : DARKER && LV < 5 ? 'enddark' : 'end';
+}
+function uiHTML(k) {
+  const U = T.ui, b = (u, t, c, sub) => `<button data-u="${u}" class="${c || ''}"><span>${t}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+  const top = x => `<div class="t">${x}</div>`, bot = x => `<div class="b">${x}</div>`, end = x => `<div class="e">${x}</div>`, P = b('pause', U.pause, 'p only'), QT = b('pause', U.quit, 'p only');
+  const ar = (u, a) => `<button data-u="${u}" aria-label="${U[u]}"><span>${a}</span></button>`;
+  switch (k) {
+    case 'play': return top(b('where', U.where) + b('pause', U.pause, 'p') + b('guide', U.guide)) + bot(b('voy', U.voy, 'v') + b('kick', U.kick, 'k', U.kickSub));
+    case 'lr': return top(b('skip', U.skip, 'p only')) + bot(b('L', '◀ ' + U.L, 'tall') + b('R', U.R + ' ▶', 'tall'));
+    case 'keep': return (NET ? '' : top(P)) + bot(b('L', '◀ ' + U.L, 'tall') + b('C', U.C, 'tall') + b('R', U.R + ' ▶', 'tall'));
+    case 'pkkick': return (NET ? '' : top(P)) + bot(ar('L', '◀') + b('kick', U.kick, 'k', U.kickSub) + ar('R', '▶'));
+    case 'pkover': return end(b('next', U.again, 'go') + (NET ? '' : b('menu', U.menu, 'wide')));
+    case 'earturn': return top(QT) + bot(ar('L', '◀') + b('here', U.here, 'k') + ar('R', '▶'));
+    case 'earwalk': return top(QT) + bot(b('here', U.here, 'k'));
+    case 'earover': return end(b('next', U.again, 'go') + b('pause', U.menu, 'wide'));
+    case 'quit': return top(QT);
+    case 'idle': return NET ? '' : top(P);
+    case 'endtut': return end(b('next', U.again, 'go') + b('menu', U.menu, 'wide'));
+    case 'enddark': return end(b('next', U.next, 'go') + b('dark', U.dark, 'wide') + b('redo', U.again) + b('menu', U.menu));
+    case 'end': return end(b('next', U.next, 'go') + b('redo', U.again) + b('menu', U.menu));
+  }
+  return '';
+}
+function uiDo(u) {
+  switch (u) {
+    case 'where': tapKey('KeyQ'); break; case 'guide': tapKey('KeyE'); break; case 'pause': tapKey('Escape'); break; case 'skip': tapKey('Enter'); break;
+    case 'L': tapKey('ArrowLeft'); thBuzz(12); break; case 'R': tapKey('ArrowRight'); thBuzz(12); break;
+    case 'C': case 'here': case 'next': case 'kick': tapKey('Space'); break;
+    case 'voy': tapKey('KeyV'); break; case 'redo': tapKey('KeyR'); break; case 'menu': clearTimeout(sayTimer); toTitle(); break;
+    case 'dark': setLV(LV + 1); DARKER = false; LVRUN.n = 0; clearTimeout(sayTimer); say(T.lvName(LV)); break;
+  }
+}
+el$('ui').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { audioInit(); uiDo(b.dataset.u); } });   // 読み上げソフト・マウス（指は touchstart で動く）
+function uiSync() {
+  const k = uiState(), ui = el$('ui');
+  if (k !== UIK) {
+    UIK = k; ui.innerHTML = uiHTML(k);
+    const b = ui.querySelector('.b'), t = ui.querySelector('.t');
+    el$('hud').style.top = t && !t.querySelector('.only') ? '' : 'calc(24px + var(--st))';   // 上が空いている場面は、数字を上へ
+    UIB = b ? CH - b.getBoundingClientRect().top : 0; UIT = t ? t.getBoundingClientRect().bottom : 0;
+  }
+  ui.classList.toggle('dim', LV >= 5 && MODE.m === 'play' && W.state === 'play');
+  const kb = ui.querySelector('[data-u=kick]'); if (!kb) return;
+  kb.style.setProperty('--ch', kickDown != null ? clamp((performance.now() - kickDown - 150) / 650, 0, 1).toFixed(2) : 0);
+  kb.classList.toggle('cue', W.type === 'tut' && W.tutStage === 5 && kickDown == null && LV <= 3);
+  const vb = ui.querySelector('.v'); if (vb) vb.classList.toggle('cue', LV <= 3 && W.state === 'play' && !!oppOwner(W) && relBall(W).d < 3 && !voyOK(W));   // 叫ぶとき
+}
 
 /* ====================== 毎コマ ====================== */
 const cv = document.getElementById('cv'), g = cv.getContext('2d');
 let CW = 0, CH = 0, DPR = 1;
-function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); CW = innerWidth; CH = innerHeight; cv.width = CW * DPR; cv.height = CH * DPR; cv.style.height = CH + 'px';   /* Android は 100vh が見えている高さより大きい */ g.setTransform(DPR, 0, 0, DPR, 0, 0); }
+function resize() { DPR = Math.min(2, window.devicePixelRatio || 1); CW = innerWidth; CH = innerHeight; cv.width = CW * DPR; cv.height = CH * DPR; cv.style.height = CH + 'px'; UIK = null;   /* Android は 100vh が見えている高さより大きい */ g.setTransform(DPR, 0, 0, DPR, 0, 0); }
 addEventListener('resize', resize); if (window.visualViewport) visualViewport.addEventListener('resize', resize); resize();
 
 let last = performance.now(), accT = 0;
@@ -2396,12 +2599,16 @@ function updateAudio() {
 const LV_ALPHA = [0, 0.35, 0.45, 0.5, 0.5, 0];   // 波紋（レベル 4 は波紋だけ）
 function draw() {
   if (WATCH) drawWatch(); else drawFP();
-  if (THUMB && MODE.m === 'play') drawThumb();
-  const tl = W.results.length ? tally() : null;
-  if (W.type === 'pk' && MODE.m === 'play') { const k = W.pk; document.getElementById('hud').textContent = `PK ${k.score[PKME]}-${k.score[pkOther(PKME)]} · ${Math.min(PK_N * 2, k.n + 1)}/${PK_N * 2} · ${k.kicker === PKME ? '⚽' : '🧤'} · ${T.lvName(LV)}` + (BOT ? ' · BOT' : ''); return; }
-  document.getElementById('hud').textContent = MODE.m === 'play'
-    ? (COACH.hold ? T.hold + ' · ' : '') + (W.mode === 'match' ? `⚽ ${W.score[0]}-${W.score[1]} · ${Math.max(0, Math.ceil(MATCH_T - W.matchT))}s · ` : W.mode === 'daily' ? '📅 · ' : '') + `${T.lvName(LV)} · ${T.tname[W.type]} · ${W.roundT.toFixed(1)}s · ${T.touch} ${W.touches}` + (tl ? ` · ≤60s ${tl.k}/${tl.m}` : '') + (FLIP ? ' · ' + T.swapped : '') + (BOT ? ' · BOT' : '')
-    : '';
+  if (MODE.m === 'play' || MODE.m === 'ear') drawThumb();
+  uiSync();
+  const hud = document.getElementById('hud'); let h = '';
+  if (MODE.m === 'play' && W.type === 'pk') { const k = W.pk; h = `PK ${k.score[PKME]} - ${k.score[pkOther(PKME)]}　${Math.min(PK_N * 2, k.n + 1)}/${PK_N * 2}　${k.kicker === PKME ? '⚽' : '🧤'}`; }
+  else if (MODE.m === 'play' && W.state === 'play') {
+    const mt = Math.max(0, Math.ceil(MATCH_T - W.matchT));
+    h = (W.mode === 'match' ? `⚽ ${W.score[0]} - ${W.score[1]}　${Math.floor(mt / 60)}:${String(mt % 60).padStart(2, '0')}` : `${T.tname[W.type]}　${Math.floor(W.roundT)}${T.cardSec}`) + (COACH.hold ? '　' + T.hold : '');
+  }
+  if (BOT && h) h += ' · BOT';
+  if (hud.textContent !== h) hud.textContent = h;
 }
 // 一人称：真っ暗。中央に息の明滅。音の場所に薄い波紋
 function drawFP() {
@@ -2506,13 +2713,13 @@ function drawScene(lv) {
   if (bp) objs.push({ d: bp.d, f: () => drawBall(bp, fp, fill, edge) });
   objs.sort((a, b) => b.d - a.d).forEach(o => o.f());
   // 見える練習だけ：画面の外にあるものの向きを文字で（レーダーではなく向きの補助。レベル 2 で消える）
-  if (lv === 1 && MODE.m === 'play') {
+  if (lv === 1 && MODE.m === 'play' && W.state === 'play' && W.type !== 'pk') {
     g.font = `600 ${Math.round(Math.max(16, CW * 0.018))}px system-ui,sans-serif`; g.textBaseline = 'top';
     const tag = (wx, wy, wz, label, row) => {
       if (onScreen(wx, wy, wz, fp)) return;
       const right = rel(wx, wy).r >= 0, txt = right ? `${label} →` : `← ${label}`;
       g.textAlign = right ? 'right' : 'left'; g.fillStyle = 'rgba(0,0,0,.45)';
-      const tw = g.measureText(txt).width, x = right ? CW - 14 : 14, y = 12 + row * 34;
+      const tw = g.measureText(txt).width, x = right ? CW - 14 : 14, y = UIT + 32 + row * 34;
       g.fillRect(right ? x - tw - 8 : x - 8, y - 4, tw + 16, 30); g.fillStyle = 'rgba(255,255,255,.92)'; g.fillText(txt, x, y);
     };
     if (!COACH.hold) tag(B.x, B.y, BR, T.arrowBall, 0);
@@ -2530,9 +2737,9 @@ function drawPerson(p, r, col, fp, wx, wy, fill) {   // 人＝円柱の体（0�
   if (head) { g.beginPath(); g.arc(head.x, head.y, hr, 0, Math.PI * 2); if (fill) { g.fillStyle = col; g.fill(); } else g.stroke(); }
 }
 function drawBall(bp, fp, fill, edge) {   // 白い球＋影（足元に近いときは画面の下に止める）
-  const r = clamp(BR / bp.d * fp * 1.3, 4, Math.min(CW, CH) * 0.035), y = Math.min(bp.y, CH - r - 6);
+  const r = clamp(BR / bp.d * fp * 1.3, 4, Math.min(CW, CH) * 0.035), y = Math.min(bp.y, CH - UIB - r - 6);
   const sh = proj(W.B.x, W.B.y, 0, fp);
-  if (sh && fill) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.beginPath(); g.ellipse(sh.x, Math.min(sh.y, CH - 4), r * 1.2, r * 0.35, 0, 0, Math.PI * 2); g.fill(); }
+  if (sh && fill) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.beginPath(); g.ellipse(sh.x, Math.min(sh.y, CH - UIB - 4), r * 1.2, r * 0.35, 0, 0, Math.PI * 2); g.fill(); }
   if (fill) {
     const gr = g.createRadialGradient(bp.x - r * 0.35, y - r * 0.35, r * 0.1, bp.x, y, r);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(170,175,185,1)');
@@ -2541,7 +2748,7 @@ function drawBall(bp, fp, fill, edge) {   // 白い球＋影（足元に近い�
 }
 function drawHoldGlow() {   // 持っている間は画面の下のふちが明るい（どのレベルでも）
   if (!COACH.hold) return;
-  const gh = CH * 0.1, gr = g.createLinearGradient(0, CH, 0, CH - gh);
+  const gh = CH * 0.1 + UIB, gr = g.createLinearGradient(0, CH, 0, CH - gh);
   gr.addColorStop(0, 'rgba(255,240,200,0.32)'); gr.addColorStop(1, 'rgba(255,240,200,0)');
   g.fillStyle = gr; g.fillRect(0, CH - gh, CW, gh);
 }
@@ -2596,7 +2803,7 @@ function drawWatch() {
   g.fillStyle = '#c9ced6'; g.font = '15px system-ui';
   if (W.type === 'pk') { const k = W.pk; g.fillText(`${LANG === 'ja' ? '上から見る（?watch）' : 'Top view (?watch)'}  PK  A ${k.score.A} - ${k.score.B} B  ${Math.min(PK_N * 2, k.n + 1)}/${PK_N * 2}  ⚽${k.kicker}  🧤${k.keeper}  ${k.phase}${BOT ? '  BOT×' + FAST : ''}`, pad, 26); return; }
   const tl = tally(), st = { play: '', goal: LANG === 'ja' ? 'ゴール！' : 'GOAL!', timeup: LANG === 'ja' ? 'タイムアップ' : 'time up', foul: LANG === 'ja' ? 'ファウル' : 'foul', lost: LANG === 'ja' ? '失点' : 'conceded' }[W.state] || '';
-  g.fillText(`${LANG === 'ja' ? '上から見る（?watch）' : 'Top view (?watch)'}  #${W.roundNo} ${T.tname[W.type]}  ${W.roundT.toFixed(1)}s  ${T.touch} ${W.touches}  ${st}   ≤60s ${tl.k}/${tl.m}${BOT ? '  BOT×' + FAST : ''}`, pad, 26);
+  g.fillText(`${LANG === 'ja' ? '上から見る（?watch）' : 'Top view (?watch)'}  #${W.roundNo} ${T.tname[W.type]}  ${W.roundT.toFixed(1)}s  touch ${W.touches}  ${st}   ≤60s ${tl.k}/${tl.m}${BOT ? '  BOT×' + FAST : ''}`, pad, 26);
 }
 
 /* ====================== 起動 ====================== */
