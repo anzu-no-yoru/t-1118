@@ -187,7 +187,7 @@ const T = {
     earTop: 'イヤホンを つけて、目を とじて',
     lvTitle: '見えかた', lvShort: ['', 'はっきり', '半透明', 'りんかく', '波紋だけ', '真っ暗'],
     lvDesc: ['', 'ピッチが ちゃんと見えて、コーチの声も教えてくれます。', '少しうすく見えます。コーチの声つき。', '線だけ見えます。コーチの声は ときどき。', '音の波紋だけ見えます。監督が場所を言います。', '何も見えません。鈴は、前だと高く、うしろだと低く聞こえます。'],
-    coach: { R: '右', L: '左', there: 'そこ！', twelve: m => `12時、まっすぐ、${m}メートル`, ball: (h, m) => `ボール、${h}時、${m}メートル`,
+    coach: { R: '右', L: '左', there: 'そこ！', twelve: m => `ボール、12時、まっすぐ、${m}メートル`, ball: (h, m) => `ボール、${h}時、${m}メートル`,
       opp: (h, m) => `相手のボール、${h}時、${m}メートル`, callVoy: 'ボイ！と叫んで',
       haveGoal: h => `持ってる。ゴール、${h}時`, haveStraight: 'ゴール、12時、まっすぐ', shootNow: 'まっすぐ、蹴れ！',
       fine: sd => `ゴール、ほぼ12時。けるを長押しで、少し${sd}` },
@@ -224,7 +224,7 @@ const T = {
     lrIntro: '左右のテストです。鈴が鳴ったほうの、画面の半分を押してください。左なら左、右なら右。',
     lrMsg: '左右テスト\n鈴が鳴ったほうを押す',
     lrOK: '左右よし。', lrFlip: '左右が逆のようです。こちらで入れかえました。', lrRetry: 'もう一度やります。',
-    go: '目を閉じてください。ボールを探して、ゴールへ。うしろの鈴は、低く、こもって聞こえます。', next: '次の1本。',
+    go: '目を閉じてください。ボールを探して、ゴールへ。1本は、90秒。うしろの鈴は、低く、こもって聞こえます。', next: '次の1本。',
     goal: (s, n, k, m) => `ゴール！ ${s}秒、タッチ${n}回。60秒以内は ${m}本中 ${k}本。`,
     timeup: (k, m) => `タイムアップ。60秒以内は ${m}本中 ${k}本。`, out: 'アウト。',
     straight: 'まっすぐ', slR: '少し右', slL: '少し左', right: '右', left: '左', backR: 'うしろ。右から回って', backL: 'うしろ。左から回って',
@@ -298,7 +298,7 @@ const T = {
     earTop: 'Put on earphones. Close your eyes.',
     lvTitle: 'What you see', lvShort: ['', 'Clear', 'Faint', 'Outlines', 'Ripples', 'Dark'],
     lvDesc: ['', 'You see the whole pitch, and a coach talks you through it.', 'The pitch is faint. The coach still talks.', 'Only lines. The coach speaks now and then.', 'Only ripples of sound. The coach tells you where you are.', 'Nothing at all. Bells sound high in front, low behind you.'],
-    coach: { R: 'right', L: 'left', there: 'There!', twelve: m => `12 o'clock, straight, ${m} metres`, ball: (h, m) => `Ball, ${h} o'clock, ${m} metres`,
+    coach: { R: 'right', L: 'left', there: 'There!', twelve: m => `Ball, 12 o'clock, straight, ${m} metres`, ball: (h, m) => `Ball, ${h} o'clock, ${m} metres`,
       opp: (h, m) => `Their ball, ${h} o'clock, ${m} metres`, callVoy: 'Shout Voy!',
       haveGoal: h => `Got it. Goal, ${h} o'clock`, haveStraight: `Goal, 12 o'clock, straight`, shootNow: 'Straight, shoot!',
       fine: sd => `Goal almost at 12. Hold Kick and slide a little ${sd}` },
@@ -335,7 +335,7 @@ const T = {
     lrIntro: 'Left right test. Touch the half of the screen where the bells ring.',
     lrMsg: 'Left / right test\nTouch the side where the bells ring',
     lrOK: 'Left and right are fine.', lrFlip: 'Your left and right seem swapped. I swapped them for you.', lrRetry: 'Once more.',
-    go: 'Close your eyes. Find the ball, and go for goal. Bells behind you sound lower and muffled.', next: 'Next one.',
+    go: 'Close your eyes. Find the ball, and go for goal. You have 90 seconds. Bells behind you sound lower and muffled.', next: 'Next one.',
     goal: (s, n, k, m) => `Goal! ${s} seconds, ${n} touches. Under 60 seconds: ${k} of ${m}.`,
     timeup: (k, m) => `Time up. Under 60 seconds: ${k} of ${m}.`, out: 'Out.',
     straight: 'straight', slR: 'a little right', slL: 'a little left', right: 'right', left: 'left', backR: 'behind you, turn right', backL: 'behind you, turn left',
@@ -456,7 +456,7 @@ function newRound(w, same) {
   }
   P.spd = 0; P.sspd = 0; P.exert = 0; P.voyT = -9; P.voyEff = -9; P.voyOn = false; w.path = [];
   w.roundT = 0; w.touches = 0; w.dist = 0; w.stolen = 0; w.state = 'play'; w.kickCD = 0; w.firstTouch = null; w.roundNo++;
-  w.oppWait = false; w.lastOwner = B.owner; w.ownerT = w.t - 9; w.oppHoldT = w.t - 9; w.oppLostT = -99; w.recoverT = null; w.said30 = false; P.stillT = 0;
+  w.oppWait = false; w.lastOwner = B.owner; w.ownerT = w.t - 9; w.oppHoldT = w.t - 9; w.oppLostT = -99; w.recoverT = null; w.said30 = false; P.stillT = 0; w.pGotT = -9; P.bodyS = -9; P.bodyL = -9;
   w.ev.push({ k: 'start', n: w.roundNo, type: w.type });
 }
 // 向き：←／→ を 1 回ちょんと押す＝ちょうど 30°（時計の 1 時間ぶん）。毎秒 360° で回って、回り終わりに「カチ」。
@@ -502,6 +502,7 @@ function dribbleTouch(w) {
   w.ev.push({ k: 'touch', x: B.x, y: B.y });
 }
 // 相手のボールに触る：叫んでいれば取れる、黙っていればファウル
+const GOT_SAFE = 1.2;   // 指で遊ぶ人が取った直後、相手がタックルしない秒数（取って すぐ取られると、何もできない）
 const SCRAMBLE = 0.7;   // 相手が最初に取ってから 0.7 秒までは競り合い（ファウルにしない）
 // 叫びが有効か：叫んでから 2.5 秒、または叫んだあとボールに近づき続けている間（止まる・離れると 2.5 秒で切れる）
 const voyOK = w => w.t - w.P.voyEff <= VOY_OK;
@@ -513,6 +514,7 @@ function trackOwner(w) {
   if (isOppId(o) && !isOppId(prev) && w.t - w.oppLostT > 1.5) w.oppHoldT = w.t;
   if (!isOppId(o) && isOppId(prev)) w.oppLostT = w.t;
   if (o === 'P' && w.type === 'defend' && w.recoverT == null) w.recoverT = w.roundT;
+  if (o === 'P') w.pGotT = w.t;
   w.lastOwner = o; w.ownerT = w.t;
 }
 function pTake(w) {
@@ -547,7 +549,7 @@ function foul(w) {
 }
 
 function step(w, inp) {
-  w.t += DT;
+  w.t += DT; if (inp.hand) w.hand = true;   // 指で遊ぶ人（bot・simRounds には付かない＝強さの数字は変わらない）
   for (let i = w.pend.length - 1; i >= 0; i--) if (w.pend[i].t <= w.t) { w.ev.push(w.pend[i].e); w.pend.splice(i, 1); }
   const P = w.P, B = w.B;
   if (w.state !== 'play') { ballPhys(w); if ((w.mode === 'match' ? !w.matchOver : w.auto) && w.t >= w.endT) newRound(w); return; }
@@ -715,7 +717,7 @@ function oStep(w, o) {
     }
   } else o.stepPh = 0.6;
   // 自分のボールに寄せてきた相手のタックル（叫んでから 2.5 秒以内だけ）
-  if (B.owner === 'P' && o.cd <= 0 && o.tackT <= 0 && o.hesT <= 0 && dB < 0.62 && w.t - o.voyT <= VOY_OK) {
+  if (B.owner === 'P' && o.cd <= 0 && o.tackT <= 0 && o.hesT <= 0 && dB < 0.62 && w.t - o.voyT <= VOY_OK && !(w.hand && w.t - w.pGotT < GOT_SAFE)) {
     o.tackT = 0.6; const r = w.rng(), ps = o.role === 'att' ? Math.min(ATT_STEAL_MAX, oppSteal(w)) : oppSteal(w);
     if (r < ps) { B.owner = o.i; touchBall(o, B); w.stolen++; w.kickCD = 0.5; w.ev.push({ k: 'tackle', res: 'steal', i: o.i, x: B.x, y: B.y }); }
     else if (r < ps + 0.3) { const a = w.rng() * Math.PI * 2; B.vx = Math.cos(a) * 3; B.vy = Math.sin(a) * 3; B.owner = null; w.ev.push({ k: 'tackle', res: 'poke', i: o.i, x: B.x, y: B.y }); }
@@ -759,6 +761,8 @@ function bodies(w) {
         const closing = (Math.cos(P.a) * P.spd - Math.sin(P.a) * (P.sspd || 0)) * nx + (Math.sin(P.a) * P.spd + Math.cos(P.a) * (P.sspd || 0)) * ny;
         if (w.B.owner === q.i && w.t - w.oppHoldT > SCRAMBLE && closing > 0.5 && !voyOK(w)) { foul(w); return; }
         if (w.t - P.bodyT > 0.7) { P.bodyT = w.t; w.ev.push({ k: 'body', x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }); }
+        if (w.hand) { if (w.t - P.bodyL > 0.2) P.bodyS = w.t; P.bodyL = w.t;
+          if (w.t - P.bodyS > 1.5) { q.x = clamp(q.x + nx * 0.9, PR, PL - PR); q.y = clamp(q.y + ny * 0.9, PR, PW - PR); q.hesT = 0.8; q.cd = Math.max(q.cd, 0.8); P.bodyS = w.t; } }
       }
     }
   }
@@ -837,7 +841,9 @@ function ballPhys(w) {
         B.vx = Math.cos(ang) * 1.4; B.vy = Math.sin(ang) * 1.4; B.idle = 0; B.jPh = 0.9; B.owner = null;
         w.ev.push({ k: 'nudge', x: B.x, y: B.y });
       }
-    } else B.idle = 0;
+    } else { B.idle = 0;
+      if (!possessBy(P, B) && !w.O.some(o => possessBy(o, B))) { B.nearT = (B.nearT || 0) + DT; if (B.nearT > 1.2) { B.nearT = 0; w.ev.push({ k: 'chirp', x: B.x, y: B.y }); } } else B.nearT = 0;
+    }
   }
 }
 function outBall(w, x, y, quiet) {
@@ -1487,7 +1493,7 @@ function pickVoice() {
 }
 /* ---- 声：VOICEVOX:冥鳴ひまり の録音を「部品」で並べて話す（voice/himari.json）。無いとき・英語・部品が足りない言葉は、ブラウザの読み上げの声 ----
    部品の作り方：コンソールで voxWanted() → voice/keys.json → py -B voice/make_voice.py（VOICEVOX のエンジンを起動しておく） */
-const VOX_VER = '202612050224-1253';   // 声のファイルの版（make_voice.py が録るたびに書きかえる＝ブラウザが古い声を覚えていても読み直す）
+const VOX_VER = '202612052243-1254';   // 声のファイルの版（make_voice.py が録るたびに書きかえる＝ブラウザが古い声を覚えていても読み直す）
 const VOX = { on: false, clips: null, max: 1, bins: null, bufs: [], dec: [], use: [], srcs: [], until: 0, g: null, miss: {}, off: null, state: 'off', pend: [], waitT: null, gen: 0, pendN: 0, q: Promise.resolve() };
 const voxNorm = s => s.replace(/<[^>]+>/g, '').replace(/[\s「」]/g, '');
 const VOX_PAUSE = { '、': 0.16, '。': 0.12, '！': 0.14, '？': 0.14, '…': 0.2, '：': 0.1, '・': 0.08, '（': 0, '）': 0.08 };
@@ -1713,7 +1719,7 @@ function handleEv(e) {
       else if (e.res === 'poke') { if (A) SND.poke(e.x, e.y); }
       else if (A) SND.scuff(e.x, e.y);
       rip(e.x, e.y, 'voy', e.res === 'steal' ? 1.6 : 1); break;
-    case 'steal': if (A) SND.gotBall(e.x, e.y); say(T.got); rip(e.x, e.y, 'bell', 1.5); break;
+    case 'steal': if (A) SND.gotBall(e.x, e.y); say(LV >= 4 && W.state === 'play' ? T.got + ' ' + goalWhere() : T.got); rip(e.x, e.y, 'bell', 1.5); break;
     case 'voyEnd': if (A) SND.voyEnd(); break;
     case 'body': if (A) SND.body(e.x, e.y); break;
     case 'foul': {
@@ -1731,8 +1737,8 @@ function handleEv(e) {
       say(txt); break;
     }
     case 'askNo': if (A) SND.blip(); break;
-    case 'out': if (A) SND.whistle(0.3); if (!e.quiet) say(T.out); break;
-    case 'miss': say(e.side === 'R' ? T.missR : T.missL); break;      // ガイドが外れた方を言う
+    case 'out': if (A) SND.whistle(0.3); if (!e.quiet) say(T.out + ' ' + ballWhere()); break;
+    case 'miss': say((e.side === 'R' ? T.missR : T.missL) + ' ' + ballWhere()); break;      // ガイドが外れた方を言う
     case 'left30': say(T.left30); break;
     case 'left60': say(T.left60); break;
     case 'full': if (A) { SND.whistle(0.5); setTimeout(() => SND.whistle(0.9), 650); } matchEnd(); break;
@@ -2261,7 +2267,7 @@ function startEar() {
   earSay(T.earIntro + ' ' + T.ear[0]);
 }
 function earTrial() {
-  const E = EAR, P = W.P, hrs = [1, 2, 3, 4, 5, 6, -1, -2, -3, -4, -5], k = hrs[(Math.random() * hrs.length) | 0], jit = (Math.random() - 0.5) * 6 * D2R;
+  const E = EAR, P = W.P, hrs = E.d === 0 && E.i === 1 ? [4, 5, 6, -4, -5] : [1, 2, 3, 4, 5, 6, -1, -2, -3, -4, -5], k = hrs[(Math.random() * hrs.length) | 0], jit = (Math.random() - 0.5) * 6 * D2R;
   E.phase = 'run'; E.nextT = performance.now() / 1000; P.spd = 0; P.snapLeft = 0;
   if (E.d === 0) {          // 鈴：時計の向き（ちょんだけでも合わせられる）・4〜8 m
     P.x = 20; P.y = GY; const ang = P.a + k * SNAP + jit, d = 4 + Math.random() * 4;
@@ -2509,7 +2515,7 @@ function frame(nowMs) {
 // コーチ：本物のブラインドサッカーでも GK・監督・ガイドはずっと声を出している。
 // レベル 1〜2 は 2 秒ごと、3 は 5 秒ごと、4 以上は E のときだけ。言葉は 1〜3 語（音声合成の遅れが効かないように）
 // 「どっちへ回るか」まで言い、向きが合った瞬間は（ピッと同時に）必ず「そこ！」
-const COACH = { intro: false, t: 0, hold: false, turnAcc: 0, lastA: null, lockB: false, lockG: false, sokoT: 0, posT: -9, gkT: 0 };
+const COACH = { lockN: false, frontN: false, passT: -9, aimAcc: 0, lockA: false, intro: false, t: 0, hold: false, turnAcc: 0, lastA: null, lockB: false, lockG: false, sokoT: 0, posT: -9, gkT: 0 };
 // 角度を時計で：正面（±15°）＝12 時、右へ 60°＝2 時、左へ 30°＝11 時、うしろ＝6 時。n＝ちょんの回数・key＝押すキー
 function clockOf(ang) {
   const k = Math.round(ang / SNAP), h = ((k % 12) + 12) % 12;
@@ -2552,13 +2558,27 @@ function coachTick() {
     COACH.turnAcc += Math.abs(angDiff(P.a, COACH.lastA));
     while (COACH.turnAcc >= SNAP) { COACH.turnAcc -= SNAP; if (snd) SND.tick(); }
   } else COACH.turnAcc = 0;
+  // ゴールの「ポン」は、ボールを持っているか ボールと別の向きのときだけ（ボールの「ピッ」と2つ同時に鳴らない）
   // 向きの手ごたえ（レベル 1〜3 と お手本）：ボールの方（12 時・±15°）で「ピッ」＋「そこ！」、ゴールの方（±8°）で「ポン」
   if (LV <= 3 || w.type === 'tut') {
     const lb = !hold && Math.abs(rb.ang) < 15 * D2R && !P.snapLeft, lg = Math.abs(angG) < 8 * D2R;
     if (lb && !COACH.lockB) { if (snd) SND.lockBall(); if (talk && t - COACH.sokoT > 1) { COACH.sokoT = t; COACH.t = t; say(T.coach.there); } }
-    if (lg && !COACH.lockG) { if (snd) SND.lockGoal(); if (talk && hold && t - COACH.sokoT > 1) { COACH.sokoT = t; COACH.t = t; say(dG < 14 ? T.coach.shootNow : T.coach.haveStraight); } }
+    if (lg && !COACH.lockG && (hold || Math.abs(rb.ang) > 25 * D2R)) { if (snd) SND.lockGoal(); if (talk && hold && t - COACH.sokoT > 1) { COACH.sokoT = t; COACH.t = t; say(dG < 14 ? T.coach.shootNow : T.coach.haveStraight); } }
     COACH.lockB = lb; COACH.lockG = lg;
   }
+  if (LV >= 4 && w.type !== 'tut' && !hold && w.t - w.lastKickT > 1.5) {   // 自分で蹴った直後は言わない
+    const near = rb.d < 3, ln = near && Math.abs(rb.ang) < 15 * D2R && !P.snapLeft;
+    if (ln && !COACH.lockN) { if (snd) SND.lockBall(); if (!COACH.intro && t - COACH.sokoT > 1.5 && !isSpeaking()) { COACH.sokoT = t; say(T.coach.there); } }
+    COACH.lockN = ln;
+    const behind = rb.d < 4 && Math.abs(rb.ang) > 110 * D2R;
+    if (behind && COACH.frontN && t - COACH.passT > 3 && !isSpeaking()) { COACH.passT = t; say(rb.ang > 0 ? T.backR : T.backL); }
+    // 前半分（90° より前）で 4 m 以内に来ていたボールが うしろへ回った＝通り過ぎた（横をすれちがったときも）
+    COACH.frontN = rb.d < 4 && Math.abs(rb.ang) < 90 * D2R ? true : (behind || rb.d >= 4) ? false : COACH.frontN;
+  } else { COACH.lockN = false; COACH.frontN = false; }
+  if (kickDown != null && COACH.lastA != null && hold) {   // 「ける」を押したまま横へ＝ねらい：5° ごとにカチ、ゴールの真ん中（±4°）でポン（どの見えかたでも）
+    COACH.aimAcc += Math.abs(angDiff(P.a, COACH.lastA)); while (COACH.aimAcc >= 5 * D2R) { COACH.aimAcc -= 5 * D2R; if (snd) SND.tick(); }
+    const la = Math.abs(angG) < 4 * D2R; if (la && !COACH.lockA && snd) SND.lockGoal(); COACH.lockA = la;
+  } else { COACH.aimAcc = 0; COACH.lockA = false; }
   COACH.lastA = P.a;
   // 自陣の GK（レベル 3〜5）：3.5 秒ごと、慣れの階段のレベル 4 は 2.5 秒ごとに手拍子と「ヘイ！」
   if (LV >= 3 && w.type !== 'tut' && t - COACH.gkT > (LV === 4 ? 2.5 : 3.5)) { COACH.gkT = t; if (snd) SND.gk(); rip(-0.3, GY, 'gk', 1.3); }
@@ -2570,6 +2590,9 @@ function coachTick() {
   COACH.t = t;
   say(coachLine(rb, hold, dG, angG, opp));
 }
+function goalWhere() { const P = W.P, a = angDiff(Math.atan2(GY - P.y, PL - P.x), P.a), m = Math.max(1, Math.round(Math.hypot(PL - P.x, GY - P.y))); return T.askClock(clockOf(a).h, m); }
+// ボールの場所を時計で（アウト・外れのあと、どこから始まるか）
+function ballWhere() { const rb = relBall(W), m = Math.max(1, Math.round(rb.d)), c = clockOf(rb.ang); return c.h === 12 ? T.coach.twelve(m) : T.coach.ball(c.h, m); }
 // 監督の「今どこ？」：ゾーン（12 m の点線で 自陣／真ん中／敵陣）・左右（攻める向きから見て）・ゴールと板の時計と距離
 function posText() {
   const P = W.P, C = T.pos;
