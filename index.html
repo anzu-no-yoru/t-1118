@@ -137,6 +137,8 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 const Q = new URLSearchParams(location.search);
 const LANG = ((Q.get('lang') || navigator.language || 'ja').toLowerCase().startsWith('ja')) ? 'ja' : 'en';
 const WATCH = Q.has('watch'), BOT = Q.has('bot');
+// ?nobtn＝ボタンなしの試し（2026-12-07）：遊んでいる間は 上の小さな「止める」だけ。蹴る・ボイ・今どこ は指の動きで
+const NOBTN = Q.has('nobtn');
 const FAST = Math.max(1, Math.min(50, +Q.get('fast') || 1));
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a <= -Math.PI) a += 2 * Math.PI; return a; };
@@ -157,6 +159,12 @@ const T = {
     how: [['up', '親指を置いて 上へずらす', '進む。下へずらすと、下がる'], ['flick', '横へ サッとはじく', '向きが変わる。1回で 30度（カチ）'], ['side', '横へずらしたまま', '正面を向いたまま、横に歩く'],
       ['off', '指を離す', '止まって聞く。鈴がはっきり聞こえる'], ['tap', '画面を トン', '小さく前へ蹴る'], ['kick', '右下「ける」を長く押して離す', '強く蹴る。押したまま横へずらすと、ねらいが動く'],
       ['voy', '左下「ボイ！」', '相手のボールを取りに行く前に叫ぶ。黙って当たるとファウル'], ['top', '左上「今どこ？」・右上「ゴールは？」', '自分の場所と、ゴールの向きを声で聞く']],
+    nb: { thumbSay: '親指を、画面のどこかに置く。上へずらすと進む。横へずらすと、正面を向いたまま、横に歩く。離すと、止まって聞く。横へサッとはじくと、向きが変わる。親指を置いたまま、もう1本の指でトンと押すと、ける。長く押すと、強く蹴る。2本の指で同時にトンと押すと、ボイ。2本の指で下へなでると、今どこ。',
+      tut5: '親指を置いたまま、もう1本の指を長く押す。押したまま横へずらすと、ねらいが動く。離すと、蹴る。',
+      defend: '次は守り。相手がボールを持って、こちらのゴールへ来ます。鈴の音を追いかけ、相手に寄る直前に、2本の指で同時にトン、でボイ。取り返したら、向こうのゴールへ。',
+      hint5: 'もう1本の指を 長く押して、離す',
+      how: [['kick', '親指を置いたまま、もう1本の指を長く押して離す', '強く蹴る。押したまま横へずらすと、ねらいが動く'], ['voy', '2本の指で 同時にトン', 'ボイ！と叫ぶ。相手のボールを取りに行く前に。黙って当たるとファウル'],
+        ['top', '2本の指で 下へなでる', '今どこ？（自分の場所と、ゴールの向き）を声で聞く'], ['top', '3本の指で 押す', '止める']] },
     howTwist: 'スマホを左右にひねっても、向きが変わります（親指を置いている間だけ。設定でオフにできます）。',
     appLabel: 'ボイ！ 音だけで遊ぶブラインドサッカー。スマホ用です。はじめての人は、見えかた 1 の、見える練習から。',
     help: '遊び方。イヤホンをつけて、目を閉じて遊ぶサッカーです。鈴の入ったボールの音で場所を見つけ、足元で運んで、ゴールを決めます。ゴールの裏で、ガイドがポストをカン、カンと叩いています。ボールは止まると鳴りません。止まって2秒たつと、審判が軽く転がします。はじめての人は、見える練習から始めてください。ちゃんと見えて、コーチの声も教えてくれます。動かし方。親指を、画面のどこかに置く。上へずらすと進む。横へずらすと、正面を向いたまま、横に歩く。離すと、止まって聞く。横へサッとはじくと、はじいた方へ 30度、時計の 1時間ぶん回って、カチと鳴る。コーチは向きを時計で言う。2時なら右へ 2回、11時なら左へ 1回、6時はうしろ。画面をトンと押すと、小さく蹴る。右下の けるを長く押して離すと、強く蹴る。押したまま横へずらすと、ねらいが少しずつ動く。左下のボタンで、ボイと叫ぶ。相手のボールを取りに行く前に、必ず叫んでください。黙って当たるとファウルです。相手も、ボイと叫びながら寄ってきます。左上は、今どこ。監督が、自分の場所を言う。右上は、ゴールは。ガイドが、ゴールの向きと距離を言う。上のまんなかか、3本の指で、止まる。真っ暗のときは、前のカン、カンと、うしろの自分のゴールの、GK の手拍子が目印。板に近づくと、その側から風のような音がする。ボイとは、スペイン語で、行くよ、という意味です。',
@@ -268,6 +276,12 @@ const T = {
     how: [['up', 'Put your thumb down, slide up', 'Move. Slide down to step back'], ['flick', 'Flick sideways', 'Turn. One flick = 30° (a click)'], ['side', 'Slide sideways and keep it there', 'Sidestep while facing forward'],
       ['off', 'Lift your thumb', 'Stop and listen. The bells get clearer'], ['tap', 'Tap the screen', 'A small push forward'], ['kick', 'Hold Kick (bottom right), let go', 'A strong kick. Slide while holding to aim'],
       ['voy', 'Voy! (bottom left)', 'Shout before you go for their ball. Silent contact is a foul'], ['top', 'Where am I? (top left), Goal? (top right)', 'Hear your position and the way to the goal']],
+    nb: { thumbSay: 'Put your thumb anywhere on the screen. Slide up to move. Slide sideways to sidestep while facing forward. Lift it to stop and listen. Flick sideways to turn. Keep your thumb down and tap with another finger to kick. Hold it for a strong kick. Tap with two fingers at once to shout Voy. Swipe down with two fingers to hear where you are.',
+      tut5: 'Keep your thumb down and hold another finger on the screen. Slide it sideways to aim. Let go to kick.',
+      defend: 'Now you defend. They have the ball and are coming at your goal. Follow the bells, and just before you reach them, tap with two fingers at once to shout Voy. Win it back and head for their goal.',
+      hint5: 'Hold another finger, then let go',
+      how: [['kick', 'Thumb down, hold another finger, let go', 'A strong kick. Slide while holding to aim'], ['voy', 'Tap with two fingers at once', 'Shout Voy! before you go for their ball. Silent contact is a foul'],
+        ['top', 'Swipe down with two fingers', 'Where am I? Your position and the way to the goal'], ['top', 'Press with three fingers', 'Pause']] },
     howTwist: 'You can also twist the phone to turn (only while your thumb is down; switch it off in Settings).',
     appLabel: 'Voy! Blind football you play by ear, on your phone. First time? Start with visible practice, view 1.',
     help: 'How to play. Put on earphones and close your eyes. Find the ball by the sound of the bells inside it, dribble it, and score. Behind the goal, the guide knocks on the posts. A ball that stops is silent. After 2 seconds the referee gives it a light roll. First time? Start with visible practice. You can see everything, and a coach talks you through it. Moving. Put your thumb anywhere on the screen. Slide up to move. Slide sideways to sidestep while facing forward. Lift it to stop and listen. Flick sideways to turn 30 degrees, one hour on a clock, with a click. The coach tells directions as clock hours: 2 o’clock is two flicks right, 11 o’clock is one flick left, 6 o’clock is behind you. Tap the screen for a small push. Hold Kick, bottom right, and let go for a strong kick. Slide while holding to aim. The bottom left button shouts Voy. Always shout before going for the other team’s ball. Contact without shouting is a foul. Opponents shout Voy as they come at you. Top left, the coach tells you where you are. Top right, the guide tells you where the goal is. The top middle button, or three fingers, pauses. In the dark, the clang, clang ahead and your goalkeeper clapping behind you are your landmarks. Near a board you hear a soft wind from that side. Voy is Spanish for, I am coming.',
@@ -1181,8 +1195,27 @@ function netGuestTick() {   // 子：自分のキーを送るだけ（世界は�
 /* ====================== 音（Web Audio・全部その場で作る） ====================== */
 const AC = { ctx: null }, SRC = {};
 const REF = 2, ROLL = 1;
+// iPhone の消音スイッチがオンでも鳴らす：Safari 17 からは audioSession を「再生」に。
+// それより前の iPhone は、無音の <audio> を流しておくと Web Audio も「再生」の扱いになる（押した直後に呼ぶ）
+const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let iosTag = null;
+function iosUnmute() {
+  try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return; } } catch (e) {}
+  if (!IS_IOS) return;
+  try {
+    if (!iosTag) {
+      const n = 4410, b = new Uint8Array(44 + n * 2), v = new DataView(b.buffer), s = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0));
+      s(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, n * 2, true);
+      iosTag = document.createElement('audio'); iosTag.setAttribute('x-webkit-airplay', 'deny'); iosTag.loop = true; iosTag.preload = 'auto';
+      iosTag.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+    }
+    const p = iosTag.play(); if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
+}
 function audioInit() {
   if (AC.ctx) { if (AC.ctx.state === 'suspended') AC.ctx.resume(); return; }
+  iosUnmute();
   try { AC.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC.ctx = null; return; }
   const c = AC.ctx, sr = c.sampleRate;
   AC.comp = c.createDynamicsCompressor(); AC.comp.threshold.value = -10; AC.comp.knee.value = 6; AC.comp.ratio.value = 6; AC.comp.attack.value = 0.003; AC.comp.release.value = 0.15;
@@ -1493,7 +1526,7 @@ function pickVoice() {
 }
 /* ---- 声：VOICEVOX:冥鳴ひまり の録音を「部品」で並べて話す（voice/himari.json）。無いとき・英語・部品が足りない言葉は、ブラウザの読み上げの声 ----
    部品の作り方：コンソールで voxWanted() → voice/keys.json → py -B voice/make_voice.py（VOICEVOX のエンジンを起動しておく） */
-const VOX_VER = '202612052243-1254';   // 声のファイルの版（make_voice.py が録るたびに書きかえる＝ブラウザが古い声を覚えていても読み直す）
+const VOX_VER = '202612070048-1260';   // 声のファイルの版（make_voice.py が録るたびに書きかえる＝ブラウザが古い声を覚えていても読み直す）
 const VOX = { on: false, clips: null, max: 1, bins: null, bufs: [], dec: [], use: [], srcs: [], until: 0, g: null, miss: {}, off: null, state: 'off', pend: [], waitT: null, gen: 0, pendN: 0, q: Promise.resolve() };
 const voxNorm = s => s.replace(/<[^>]+>/g, '').replace(/[\s「」]/g, '');
 const VOX_PAUSE = { '、': 0.16, '。': 0.12, '！': 0.14, '？': 0.14, '…': 0.2, '：': 0.1, '・': 0.08, '（': 0, '）': 0.08 };
@@ -1509,7 +1542,7 @@ function voxWanted() {
   if (LANG !== 'ja') return [];
   const keys = new Set(), sent = s => voxNorm(s).split(/(?<=[。！？])/).forEach(x => { if (x) keys.add(x); });
   [T.help, T.pausedSay, T.voiceOn, T.go, T.goSee, T.next, T.tutFirst, T.tutAligned, T.tutBack, T.tutRetry, T.tutDone, T.nextKeys, T.newRec, T.darker,
-    T.missR, T.missL, T.post, T.left30, T.out, T.lrIntro, T.lrOK, T.lrFlip, T.lrRetry, T.calIntro, T.earIntro, ...T.ear, T.earHit, T.earBetter, T.earAgain, T.dailyGo, T.dailyDone, T.endKeys, T.matchGo, ...Object.values(T.mt), T.left60, T.full, T.copied, T.thumbSay, T.gyroSayOn, T.gyroSayNo, T.gyroOnSay, T.gyroOffSay, T.foulHead('expired'), T.foulHead('silent'),
+    T.missR, T.missL, T.post, T.left30, T.out, T.lrIntro, T.lrOK, T.lrFlip, T.lrRetry, T.calIntro, T.earIntro, ...T.ear, T.earHit, T.earBetter, T.earAgain, T.dailyGo, T.dailyDone, T.endKeys, T.matchGo, ...Object.values(T.mt), T.left60, T.full, T.copied, T.thumbSay, T.nb.thumbSay, T.nb.tut5, T.nb.defend, T.gyroSayOn, T.gyroSayNo, T.gyroOnSay, T.gyroOffSay, T.foulHead('expired'), T.foulHead('silent'),
     ...Object.values(T.rt), ...Object.values(T.head), ...T.tut.slice(1), T.coach.callVoy, T.stars(0), T.stars(1), T.stars(2), T.stars(3),
     T.pk.youKickLong, T.pk.youKick, T.pk.youKeepLong, T.pk.youKeep, T.pk.again, T.pk.help, T.tutClock(T.tutBall, 12), T.tutClock(T.tutGoal, 12)].forEach(sent);
   const K = T.pk; [K.R, K.L, K.C, K.stay, '対', '目', 'に蹴った。', 'GKは', 'に来た。', 'あなたは', 'で、勝ち！', 'で、負け。', 'で、引き分け。', 'PK', '連勝！',
@@ -1758,11 +1791,11 @@ function handleEv(e) {
     case 'start': {
       setMsg(''); if (A) SND.whistle(0.35);
       // お手本では 1 つずつ教える。お手本より先に ほかの遊びかたを始めた人にだけ、動かし方をまとめて言う（1 回だけ）
-      let tt = ''; if (e.type !== 'tut' && e.n === 1 && !BOT && !WATCH && needTut() && !SAID_HOW) { SAID_HOW = true; tt = ' ' + T.thumbSay; }
+      let tt = ''; if (e.type !== 'tut' && e.n === 1 && !BOT && !WATCH && needTut() && !SAID_HOW) { SAID_HOW = true; tt = ' ' + (NOBTN ? T.nb.thumbSay : T.thumbSay); }
       if (W.mode === 'daily') { say(T.dailyGo + tt); break; }
       if (W.mode === 'match') { say((e.n === 1 ? T.matchGo + tt + ' ' : '') + T.mt[e.type]); break; }
       if (e.type === 'tut') { say((LV <= 2 ? T.goSee : T.go) + tt + ' ' + T.tutFirst + ' ' + tutText(1)); break; }
-      const rt = e.type === 'solo' && !OPP_ON ? '' : T.rt[e.type];
+      const rt = e.type === 'solo' && !OPP_ON ? '' : NOBTN && e.type === 'defend' ? T.nb.defend : T.rt[e.type];
       COACH.intro = !BOT && !WATCH; W.oppWait = COACH.intro && W.O.length > 0;   // 説明を聞いている間は 相手も待つ（聞く人ほど不利にならないように。触るか 1 m 歩いたら すぐ動き出す）
       say((e.n === 1 ? (LV <= 2 ? T.goSee : T.go) + tt : T.next) + (rt ? ' ' + rt : '')); break;
     }
@@ -2021,6 +2054,7 @@ const touchMoveH = e => {
   for (const t of e.changedTouches) {
     const o = TCH[t.identifier]; if (!o) continue;
     if (o.z === 'S') { thumbMove(o, t); continue; }
+    if (o.z === 'P') { o.dy = t.clientY - o.sy; continue; }
     if (o.z !== 'R' && o.z !== 'V') continue;
     if (o.conv && performance.now() - o.t0 < 250 && Math.hypot(t.clientX - o.sx, t.clientY - o.sy) > TH_CONV && !thStick()) {   // すべらせた＝歩きたい・向きたい
       if (o.el) o.el.classList.remove('on'); if (o.z === 'R') stopCharge();
@@ -2087,7 +2121,7 @@ function thumbStart(t) {
   const now = performance.now(), x = t.clientX, y = t.clientY;
   const stick = thStick();
   if (!stick) { TCH[t.identifier] = { z: 'S', sx: x, sy: y, x, y, fw: 0, t0: now, moved: false, pair: false }; GYR.acc = 0; GYR.lastDir = 0; GYR.f = 0; GYR.lastT = now; return; }
-  if (now - stick.t0 < 150 && !stick.moved) { stick.pair = true; TCH[t.identifier] = { z: 'P', t0: now }; return; }   // 2 本同時＝ボイ！のかまえ
+  if (now - stick.t0 < 150 && !stick.moved) { stick.pair = true; TCH[t.identifier] = { z: 'P', t0: now, sy: y, dy: 0 }; return; }   // 2 本同時＝ボイ！のかまえ
   kickStart(t, null, false);   // もう 1 本の指＝蹴る（トン＝ちょん・長押し＝強く）
 }
 function thumbMove(o, t) {
@@ -2111,8 +2145,10 @@ function thumbStrafe() {   // 毎コマ：親指の横のずれ＝横歩き（-1
 function thumbDrop(o) {
   const now = performance.now();
   if (o.z === 'P') {   // 2 本同時のトン＝ボイ！
+    if (o.pair) return;   // 3 本指（止める）で消えた指は 何もしない
     const st = thStick();
-    if (now - o.t0 < 350) { tapKey('KeyV'); thBuzz(30); if (st) st.voyed = true; }
+    if (o.dy > 50 && (!st || st.y - st.sy > 30) && now - o.t0 < 900) { tapKey('KeyQ'); thBuzz(20); if (st) st.voyed = true; }   // 2 本で下へなでる＝今どこ
+    else if (now - o.t0 < 350 && o.dy < 25) { tapKey('KeyV'); thBuzz(30); if (st) st.voyed = true; }
     return;
   }
   if (o.fw) fireKey('keyup', o.fw > 0 ? 'KeyW' : 'KeyS');
@@ -2133,7 +2169,7 @@ function drawHint() {   // お手本（見えるレベル）：指の動きを �
     g.strokeStyle = `rgba(242,193,78,${0.75 * a})`; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx + x0, cy + y0); g.lineTo(cx + dx, cy + dy); g.stroke();
     g.fillStyle = `rgba(255,255,255,${0.9 * a})`; g.beginPath(); g.arc(cx + dx, cy + dy, 24, 0, Math.PI * 2); g.fill();
   }
-  g.font = '700 20px system-ui,sans-serif'; const tx = T.hint[s], w = g.measureText(tx).width, ty = CH - UIB - 34;
+  g.font = '700 20px system-ui,sans-serif'; const tx = NOBTN && s === 5 ? T.nb.hint5 : T.hint[s], w = g.measureText(tx).width, ty = CH - UIB - 34;
   g.fillStyle = 'rgba(8,20,18,.82)'; g.fillRect(cx - w / 2 - 14, ty - 19, w + 28, 38); g.fillStyle = '#fff'; g.fillText(tx, cx, ty);
   g.restore();
 }
@@ -2383,7 +2419,7 @@ function howIcon(k) {
   return `<svg viewBox="0 0 52 52" aria-hidden="true">${I[k] || ''}</svg>`;
 }
 const lvHTML = () => `<h2 id="lvT">${T.lvTitle}</h2><div class="lv" role="group" aria-labelledby="lvT">${[1, 2, 3, 4, 5].map(n => `<button data-lv="${n}" aria-pressed="${n === LV}"><b>${n}</b>${T.lvShort[n]}</button>`).join('')}</div><p class="lvd" id="lvD">${T.lvDesc[LV]}</p>`;
-const howHTML = () => `<details id="dHow"><summary>${T.howTitle}</summary><div class="in"><div class="how">${T.how.map(([k, a, b]) => howIcon(k) + `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div><p>${T.howTwist}</p><button class="b2 w" id="btnHear">🔊 ${T.hearHow}</button></div></details>`;
+const howHTML = () => `<details id="dHow"><summary>${T.howTitle}</summary><div class="in"><div class="how">${(NOBTN ? T.how.filter(r => !['kick', 'voy', 'top'].includes(r[0])).concat(T.nb.how) : T.how).map(([k, a, b]) => howIcon(k) + `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div><p>${T.howTwist}</p><button class="b2 w" id="btnHear">🔊 ${T.hearHow}</button></div></details>`;
 const setRow = (id, name, sub) => `<button class="set" id="${id}"><span>${name}${sub ? `<small>${sub}</small>` : ''}</span><i></i></button>`;
 const setHTML = lr => `<details id="dSet"><summary>${T.setTitle}</summary><div class="in">${setRow('btnGyro', T.setGyro)}${setRow('btnVoice', T.setVoice, T.setVoiceSub)}${lr ? `<button class="b2 w" id="btnLR" style="margin-top:10px">${T.setLR}</button>` : ''}</div></details>`;
 function syncSet() {
@@ -2440,7 +2476,8 @@ function uiHTML(k) {
   const top = x => `<div class="t">${x}</div>`, bot = (x, c) => `<div class="b ${c || ''}">${x}</div>`, end = x => `<div class="e">${x}</div>`, P = b('pause', U.pause, 'p only'), QT = b('pause', U.quit, 'p only');
   const ar = (u, a) => `<button data-u="${u}" aria-label="${U[u]}"><span>${a}</span></button>`;
   switch (k) {
-    case 'play': return top(b('where', U.where) + b('pause', U.pause, 'p') + b('guide', U.guide)) + bot(b('voy', U.voy, 'v') + b('kick', U.kick, 'k', U.kickSub), 'sm');
+    case 'play': if (NOBTN) return top(P);
+      return top(b('where', U.where) + b('pause', U.pause, 'p') + b('guide', U.guide)) + bot(b('voy', U.voy, 'v') + b('kick', U.kick, 'k', U.kickSub), 'sm');
     case 'lr': return top(b('skip', U.skip, 'p only')) + bot(b('L', '◀ ' + U.L, 'tall') + b('R', U.R + ' ▶', 'tall'));
     case 'keep': return (NET ? '' : top(P)) + bot(b('L', '◀ ' + U.L, 'tall') + b('C', U.C, 'tall') + b('R', U.R + ' ▶', 'tall'));
     case 'pkkick': return (NET ? '' : top(P)) + bot(ar('L', '◀') + b('kick', U.kick, 'k', U.kickSub) + ar('R', '▶'));
@@ -2525,7 +2562,7 @@ function tutText(n) {   // お手本の言葉。①と④は今の向きから�
   const P = W.P;
   if (n === 1) { const c = clockOf(relBall(W).ang); return T.tutClock(T.tutBall, c.h, c.n, c.key) + ' ' + T.tut[1]; }
   if (n === 4) { const c = clockOf(angDiff(Math.atan2(GY - P.y, PL - P.x), P.a)); return T.tutClock(T.tutGoal, c.h, c.n, c.key) + ' ' + T.tut[4]; }
-  return T.tut[n];
+  return NOBTN && n === 5 ? T.nb.tut5 : T.tut[n];
 }
 function coachLine(rb, hold, dG, angG, opp) {
   const C = T.coach, deg = a => Math.abs(a) * 180 / Math.PI;
